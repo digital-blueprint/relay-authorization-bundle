@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.5.19
+
+- Fix how the granted-actions API reads resource IDs from URLs and builds links
+  to items and the next page
+- Drop the unused direct dependency on `doctrine/common`.
+
 ## v0.5.18
 
 - Add support for api-platform 5.0
