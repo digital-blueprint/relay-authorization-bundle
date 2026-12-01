@@ -118,8 +118,8 @@ abstract class AbstractAuthorizationServiceTestCase extends AbstractInternalReso
     protected function addResourceToTestDB(
         string $resourceClass = self::TEST_RESOURCE_CLASS,
         string $resourceIdentifier = self::TEST_RESOURCE_IDENTIFIER,
-        ResourceType $resourceType = ResourceType::RESOURCE): AuthorizationResource
-    {
+        ResourceType $resourceType = ResourceType::RESOURCE
+    ): AuthorizationResource {
         return $this->testEntityManager->addAuthorizationResource(
             $resourceClass, $resourceIdentifier, $resourceType);
     }
@@ -128,18 +128,37 @@ abstract class AbstractAuthorizationServiceTestCase extends AbstractInternalReso
         string $resourceIdentifier = self::TEST_RESOURCE_IDENTIFIER,
         string $userIdentifier = self::CURRENT_USER_IDENTIFIER): ResourceActionGrant
     {
-        return $this->addResourceAndGrant($resourceClass, $resourceIdentifier,
-            AuthorizationService::OWN_ACTION, $userIdentifier);
+        return $this->addResourceAndGrant(
+            $resourceClass,
+            $resourceIdentifier,
+            action: AuthorizationService::OWN_ACTION,
+            userIdentifier: $userIdentifier);
     }
 
-    protected function addResourceAndGrant(string $resourceClass = self::TEST_RESOURCE_CLASS,
+    protected function addResourceAndGrant(
+        string $resourceClass = self::TEST_RESOURCE_CLASS,
         string $resourceIdentifier = self::TEST_RESOURCE_IDENTIFIER,
-        string $action = 'action',
-        string $userIdentifier = self::CURRENT_USER_IDENTIFIER): ResourceActionGrant
-    {
-        $resource = $this->addResourceToTestDB($resourceClass, $resourceIdentifier);
+        ResourceType $resourceType = ResourceType::RESOURCE,
+        ?string $action = null,
+        ?string $roleIdentifier = null,
+        ?string $userIdentifier = self::CURRENT_USER_IDENTIFIER,
+        ?UserGroup $userGroup = null,
+        ?string $dynamicUserGroupIdentifier = null
+    ): ResourceActionGrant {
+        $resource = $this->addResourceToTestDB(
+            $resourceClass,
+            $resourceIdentifier,
+            $resourceType
+        );
 
-        return $this->testEntityManager->addResourceActionGrant($resource, $action, $userIdentifier);
+        return $this->testEntityManager->addResourceActionGrant(
+            $resource,
+            action: $action,
+            userIdentifier: $userIdentifier,
+            userGroup: $userGroup,
+            dynamicUserGroupIdentifier: $dynamicUserGroupIdentifier,
+            roleIdentifier: $roleIdentifier
+        );
     }
 
     protected function addResourceActionGrantToTestDB(AuthorizationResource $resource, string $action,

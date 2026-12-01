@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Introduce ResourceActionGrant::inheritedFromGrantIdentifier to indicate which grant the current grant was inherited from (if any).
+  Use a reproducible UUIDv5 identifier for inherited grants, based on the parent grant's identifier and the resource identifier
+  of the inherited grant's resource.
 - add ResourceType::DYNAMIC_RESOURCE_GROUP to allow runtime evaluation of resource group membership, potentially avoiding the
   use of WHERE IN (...) queries with many resource identifiers and instead allowing to translate dynamic resource groups
   to filters for efficient database queries in bundles using the authz bundle

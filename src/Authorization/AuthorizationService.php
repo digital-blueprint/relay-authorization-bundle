@@ -523,29 +523,28 @@ class AuthorizationService extends AbstractAuthorizationService implements Logge
         ?string $userIdentifier = null,
         ?string $userGroupIdentifier = null,
         ?string $dynamicUserGroupIdentifier = null,
-        ?bool $shareable = null): ResourceActionGrant
+        bool $shareable = false): ResourceActionGrant
     {
-        $resourceActionGrant = new ResourceActionGrant();
-        $resourceActionGrant->setResourceClass($resourceClass);
-        $resourceActionGrant->setResourceIdentifier($resourceIdentifier);
-        $resourceActionGrant->setResourceType($resourceType);
-
-        $resourceActionGrant->setAction($action);
-        $resourceActionGrant->setRole($roleIdentifier !== null ?
-            $this->getRoleByIdentifier($roleIdentifier) : null);
-        $resourceActionGrant->setUserIdentifier($userIdentifier);
-        $resourceActionGrant->setUserGroup(null !== $userGroupIdentifier ?
-            $this->userGroupService->getUserGroupByIdentifier($userGroupIdentifier) : null);
         if (null !== $dynamicUserGroupIdentifier) {
             $this->validateDynamicUserGroup($dynamicUserGroupIdentifier);
-            $resourceActionGrant->setDynamicUserGroupIdentifier($dynamicUserGroupIdentifier);
         }
-        if (null !== $shareable) {
-            $resourceActionGrant->setShareable($shareable);
-        }
-        $resourceActionGrant->setCreatorId($this->getUserIdentifier());
 
-        return $this->internalResourceActionGrantService->addResourceActionGrant($resourceActionGrant);
+        return $this->internalResourceActionGrantService->addResourceActionGrant(
+            ResourceActionGrant::create(
+                identifier: null,
+                inheritedFromIdentifier: null,
+                resourceClass: $resourceClass,
+                resourceIdentifier: $resourceIdentifier,
+                resourceType: $resourceType,
+                action: $action,
+                role: null !== $roleIdentifier ? $this->getRoleByIdentifier($roleIdentifier) : null,
+                userIdentifier: $userIdentifier,
+                userGroup: null !== $userGroupIdentifier ? $this->userGroupService->getUserGroupByIdentifier($userGroupIdentifier) : null,
+                dynamicUserGroupIdentifier: $dynamicUserGroupIdentifier,
+                shareable: $shareable,
+                creatorId: $this->getUserIdentifier()
+            )
+        );
     }
 
     public function addResourceActionGrantIfGranted(ResourceActionGrant $resourceActionGrant): ResourceActionGrant
@@ -870,7 +869,9 @@ class AuthorizationService extends AbstractAuthorizationService implements Logge
         try {
             foreach ($results =
                          $this->internalResourceActionGrantService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
-                             $resourceClass, $resourceIdentifier, $resourceType,
+                             resourceClass: $resourceClass,
+                             resourceIdentifier: $resourceIdentifier,
+                             resourceType: $resourceType,
                              userIdentifier: $userIdentifier,
                              groupIdentifiers: $groupIdentifiers,
                              dynamicUserGroupIdentifiers: $dynamicUserGroupIdentifiers,
@@ -885,6 +886,7 @@ class AuthorizationService extends AbstractAuthorizationService implements Logge
 
             return $results;
         } catch (\Throwable $throwable) {
+            // dump($throwable);
             throw ApiError::withDetails(Response::HTTP_INTERNAL_SERVER_ERROR,
                 'Failed to get resource action grant collection!',
                 InternalResourceActionGrantService::GETTING_RESOURCE_ACTION_GRANT_COLLECTION_FAILED_ERROR_ID,
@@ -1090,7 +1092,7 @@ class AuthorizationService extends AbstractAuthorizationService implements Logge
      */
     private function isCurrentUserAuthorizedToRemoveGrant(ResourceActionGrant $resourceActionGrant, bool $isResourceOwner): bool
     {
-        if ($resourceActionGrant->isInherited()) {
+        if (null !== $resourceActionGrant->getInheritedFromIdentifier()) {
             // inherited grants cannot be removed
             return false;
         } elseif ($isResourceOwner) {

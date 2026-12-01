@@ -79,6 +79,13 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
     public const GETTING_ROLE_COLLECTION_FAILED_ERROR_ID = 'authorization:getting-role-collection-failed';
     private const GETTING_AVAILABLE_RESOURCE_CLASS_ACTION_COLLECTION_FAILED_ERROR_ID = 'authorization:getting-available-resource-class-action-collection-failed';
 
+    private EntityManagerInterface $entityManager;
+
+    private array $availableResourceClassActionsRequestCache = [];
+
+    private array $resolvingDynamicResourceGroupsRequestCache = [];
+    private bool $debug = false;
+
     /**
      * @throws \Throwable
      */
@@ -319,10 +326,6 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
             $resourceType->value;
     }
 
-    private EntityManagerInterface $entityManager;
-
-    private array $availableResourceClassActionsRequestCache = [];
-
     public function __construct(
         EntityManagerInterface $entityManager,
         private readonly EventDispatcherInterface $eventDispatcher,
@@ -340,6 +343,12 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
     public function reset(): void
     {
         $this->availableResourceClassActionsRequestCache = [];
+        $this->resolvingDynamicResourceGroupsRequestCache = [];
+    }
+
+    public function setDebug(bool $debug): void
+    {
+        $this->debug = $debug;
     }
 
     /**
@@ -853,9 +862,9 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
     {
         return $this->getResourceActionGrantsInternal(
             self::GET_RESOURCE_ACTION_GRANTS_CURRENT_USER_IS_AUTHORIZED_TO_READ,
-            $resourceClass,
-            $resourceIdentifier,
-            $resourceType,
+            resourceClass: $resourceClass,
+            resourceIdentifier: $resourceIdentifier,
+            resourceType: $resourceType,
             userIdentifier: $userIdentifier,
             groupIdentifiers: $groupIdentifiers,
             dynamicUserGroupIdentifiers: $dynamicUserGroupIdentifiers,
@@ -889,29 +898,23 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         ?int $maxNumResults = self::MAX_NUM_RESULTS_DEFAULT,
         array $options = []
     ): array {
-        $whereActionIn = null;
-        if (null !== $whereGrantingAction) {
-            $whereActionIn = $whereGrantingAction === AuthorizationService::OWN_ACTION ?
-                [AuthorizationService::OWN_ACTION] :
-                [$whereGrantingAction, AuthorizationService::OWN_ACTION];
-        }
-
         return $this->getResourceActionGrantsInternal(
             self::GET_RESOURCE_ACTION_GRANTS,
-            $resourceClass,
-            $resourceIdentifier,
-            $resourceType,
-            $whereActionIn,
-            $userIdentifier,
-            $groupIdentifiers,
-            $dynamicUserGroupIdentifiers,
-            $firstResultIndex,
-            $maxNumResults,
-            $options);
+            resourceClass: $resourceClass,
+            resourceIdentifier: $resourceIdentifier,
+            resourceType: $resourceType,
+            whereGrantingAction: $whereGrantingAction,
+            userIdentifier: $userIdentifier,
+            groupIdentifiers: $groupIdentifiers,
+            dynamicUserGroupIdentifiers: $dynamicUserGroupIdentifiers,
+            firstResultIndex: $firstResultIndex,
+            maxNumResults: $maxNumResults,
+            options: $options
+        );
     }
 
     /**
-     * @param string[]|null $whereActionIn
+     * @param string[]|null $resourceIdentifiersIn
      * @param string[]|null $groupIdentifiers
      * @param string[]|null $dynamicUserGroupIdentifiers
      *
@@ -921,8 +924,9 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         string $get,
         ?string $resourceClass = null,
         ?string $resourceIdentifier = null,
+        ?array $resourceIdentifiersIn = null,
         ?ResourceType $resourceType = null,
-        ?array $whereActionIn = null,
+        ?string $whereGrantingAction = null,
         ?string $userIdentifier = null,
         ?array $groupIdentifiers = null,
         ?array $dynamicUserGroupIdentifiers = null,
@@ -930,16 +934,27 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         ?int $maxNumResults = null,
         array $options = []
     ): array {
+        $whereActionIn = null;
+        if (null !== $whereGrantingAction) {
+            $whereActionIn = $whereGrantingAction === AuthorizationService::OWN_ACTION ?
+                [AuthorizationService::OWN_ACTION] :
+                [$whereGrantingAction, AuthorizationService::OWN_ACTION];
+        }
+
         $resourceActionGrants = [];
         /** @var array<string, array<string, array<ResourceActionGrant>>> $grantsForDynamicResourceGroups */
         $grantsForDynamicResourceGroups = [];
-        $resolvingDynamicResourceGroupRequestedEvent = new ResolvingDynamicResourceGroupRequestedEvent();
+        $resolvingDynamicResourceGroupRequestedEvent = new ResolvingDynamicResourceGroupRequestedEvent(
+            $this->resolvingDynamicResourceGroupsRequestCache
+        );
+        $ownedDynamicResourceGroupMemberIdentifiers = [];
 
         foreach ($this->getInternal(
             $get,
-            $resourceClass,
-            $resourceIdentifier,
-            $resourceType,
+            resourceClass: $resourceClass,
+            resourceIdentifier: $resourceIdentifier,
+            resourceIdentifiersIn: $resourceIdentifiersIn,
+            resourceType: $resourceType,
             whereActionIn: $whereActionIn,
             userIdentifier: $userIdentifier,
             groupIdentifiers: $groupIdentifiers,
@@ -948,6 +963,20 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
             maxNumResults: $maxNumResults,
             options: $options) as $row) {
             $resourceActionGrant = $this->hydrateResourceActionGrant($row);
+
+            if (self::GET_RESOURCE_ACTION_GRANTS_CURRENT_USER_IS_AUTHORIZED_TO_READ === $get
+                && (AuthorizationService::OWN_ACTION === $resourceActionGrant->getAction()
+                    || AuthorizationService::OWNER_ROLE_IDENTIFIER === $resourceActionGrant->getRole()?->getIdentifier())
+                && $resourceActionGrant->getResourceType() === ResourceType::RESOURCE
+                && (
+                    (null === $resourceIdentifier && null === $resourceIdentifiersIn)
+                    || (null !== $resourceIdentifier && $resourceIdentifier === $resourceActionGrant->getResourceIdentifier())
+                    || (null !== $resourceIdentifiersIn && in_array($resourceActionGrant->getResourceIdentifier(), $resourceIdentifiersIn, true))
+                )
+            ) {
+                $ownedDynamicResourceGroupMemberIdentifiers[$resourceActionGrant->getResourceClass()][] =
+                    $resourceActionGrant->getResourceIdentifier();
+            }
 
             // if single resources are requested
             // and the grant is for a dynamic resource group,
@@ -962,43 +991,96 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
                 $resourceActionGrant->getResourceClass()][$resourceActionGrant->getResourceIdentifier()][] = $resourceActionGrant;
                 $resolvingDynamicResourceGroupRequestedEvent->requestDynamicResourceGroupResolution(
                     $resourceActionGrant->getResourceClass(),
-                    $resourceActionGrant->getResourceIdentifier()
+                    $resourceActionGrant->getResourceIdentifier(),
                 );
 
                 // if any resource type is welcome,
                 // and the resource identifier passes given the filter,
                 // we return the dynamic resource group grants as well
                 if (null === $resourceType
-                    && (null === $resourceIdentifier || $resourceIdentifier === $resourceActionGrant->getResourceIdentifier())) {
-                    $resourceActionGrants[] = $resourceActionGrant;
+                    && ((null === $resourceIdentifier && null === $resourceIdentifiersIn)
+                        || (null !== $resourceIdentifier && $resourceIdentifier === $resourceActionGrant->getResourceIdentifier())
+                        || (null !== $resourceIdentifiersIn && in_array($resourceActionGrant->getResourceIdentifier(), $resourceIdentifiersIn, true))
+                    )
+                ) {
+                    $resourceActionGrants[$resourceActionGrant->getIdentifier()] = $resourceActionGrant;
                 }
             } else {
-                $resourceActionGrants[] = $resourceActionGrant;
+                $resourceActionGrants[$resourceActionGrant->getIdentifier()] = $resourceActionGrant;
             }
+        }
+
+        if ($this->debug) {
+            dump($get, $ownedDynamicResourceGroupMemberIdentifiers);
+            // dump($resolvingDynamicResourceGroupRequestedEvent->getResourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap());
         }
 
         $this->resolveDynamicResourceGroups(
             $resolvingDynamicResourceGroupRequestedEvent,
             $resourceIdentifier,
+            $resourceIdentifiersIn,
             function (
                 string $resourceClass,
                 string $dynamicResourceGroupIdentifier,
                 array $resolvedResourceIdentifiersPassingFilter
-            ) use ($grantsForDynamicResourceGroups, &$resourceActionGrants) {
-                foreach ($resolvedResourceIdentifiersPassingFilter as $resourceIdentifierPassingFilter) {
-                    foreach ($grantsForDynamicResourceGroups[$resourceClass][$dynamicResourceGroupIdentifier] as $grantForDynamicResourceGroup) {
-                        $inheritedGrant = clone $grantForDynamicResourceGroup;
-                        $inheritedGrant->setIsInherited(true);
-                        $inheritedGrant->setResourceType(ResourceType::RESOURCE);
-                        $inheritedGrant->setResourceIdentifier($resourceIdentifierPassingFilter);
-                        // NOTE: not setting the authorization resource identifier, since we don't include it in the API response
-                        $resourceActionGrants[] = $inheritedGrant;
+            ) use ($grantsForDynamicResourceGroups, &$resourceActionGrants, &$ownedDynamicResourceGroupMemberIdentifiers) {
+                $grantsForDynamicResourceGroup = $grantsForDynamicResourceGroups[$resourceClass][$dynamicResourceGroupIdentifier] ?? [];
+                $isDynamicResourceGroupOwnedByCurrentUser = false === empty(
+                    array_filter(
+                        $grantsForDynamicResourceGroup,
+                        function (ResourceActionGrant $resourceActionGrant): bool {
+                            return AuthorizationService::OWN_ACTION === $resourceActionGrant->getAction()
+                                || AuthorizationService::OWNER_ROLE_IDENTIFIER === $resourceActionGrant->getRole()?->getIdentifier();
+                        }
+                    )
+                );
+                if ($isDynamicResourceGroupOwnedByCurrentUser) {
+                    $ownedDynamicResourceGroupMemberIdentifiers[$resourceClass] = array_merge(
+                        $ownedDynamicResourceGroupMemberIdentifiers[$resourceClass] ?? [],
+                        $resolvedResourceIdentifiersPassingFilter
+                    );
+                }
+
+                foreach ($grantsForDynamicResourceGroup as $grantForDynamicResourceGroup) {
+                    foreach ($resolvedResourceIdentifiersPassingFilter as $resourceIdentifierPassingFilter) {
+                        $inheritedGrant = ResourceActionGrant::create(
+                            identifier: null,
+                            inheritedFromIdentifier: $grantForDynamicResourceGroup->getIdentifier(),
+                            resourceClass: $grantForDynamicResourceGroup->getResourceClass(),
+                            resourceIdentifier: $resourceIdentifierPassingFilter,
+                            resourceType: ResourceType::RESOURCE,
+                            action: $grantForDynamicResourceGroup->getAction(),
+                            role: $grantForDynamicResourceGroup->getRole(),
+                            userIdentifier: $grantForDynamicResourceGroup->getUserIdentifier(),
+                            userGroup: $grantForDynamicResourceGroup->getUserGroup(),
+                            dynamicUserGroupIdentifier: $grantForDynamicResourceGroup->getDynamicUserGroupIdentifier(),
+                            shareable: $grantForDynamicResourceGroup->getShareable(),
+                            shareOf: $grantForDynamicResourceGroup->getShareOf(),
+                            creatorId: $grantForDynamicResourceGroup->getCreatorId(),
+                            dateCreated: $grantForDynamicResourceGroup->getDateCreated(),
+                            isResourceOwnedByCurrentUser: $isDynamicResourceGroupOwnedByCurrentUser,
+                        );
+                        $resourceActionGrants[$inheritedGrant->getIdentifier()] = $inheritedGrant;
                     }
                 }
             }
         );
 
-        return $resourceActionGrants;
+        if (self::GET_RESOURCE_ACTION_GRANTS_CURRENT_USER_IS_AUTHORIZED_TO_READ === $get
+            && false === empty($ownedDynamicResourceGroupMemberIdentifiers)) {
+            foreach ($ownedDynamicResourceGroupMemberIdentifiers as $resourceClass => $resourceIdentifiers) {
+                foreach ($this->getResourceActionGrantsInternal(
+                    self::GET_RESOURCE_ACTION_GRANTS,
+                    resourceClass: $resourceClass,
+                    resourceIdentifiersIn: $resourceIdentifiers,
+                ) as $grant) {
+                    $grant->setIsResourceOwnedByCurrentUser(true);
+                    $resourceActionGrants[$grant->getIdentifier()] = $grant;
+                }
+            }
+        }
+
+        return array_values($resourceActionGrants);
     }
 
     /**
@@ -1039,7 +1121,9 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         $resolveDynamicResourceGroups =
             ($options[self::RESOLVE_DYNAMIC_RESOURCE_GROUPS_OPTION] ?? true)
             && in_array($resourceType, [null, ResourceType::RESOURCE], true);
-        $resolvingDynamicResourceGroupRequestedEvent = new ResolvingDynamicResourceGroupRequestedEvent();
+        $resolvingDynamicResourceGroupRequestedEvent = new ResolvingDynamicResourceGroupRequestedEvent(
+            $this->resolvingDynamicResourceGroupsRequestCache
+        );
         /** @var GrantedActions[] $grantedActionsCollectionForDynamicResourceGroups */
         $grantedActionsCollectionForDynamicResourceGroups = [];
 
@@ -1113,6 +1197,7 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
             $this->resolveDynamicResourceGroups(
                 $resolvingDynamicResourceGroupRequestedEvent,
                 $resourceIdentifier,
+                null,
                 function (
                     string $resourceClass,
                     string $dynamicResourceGroupIdentifier,
@@ -1170,6 +1255,7 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         string $get,
         ?string $resourceClass = null,
         ?string $resourceIdentifier = null,
+        ?array $resourceIdentifiersIn = null,
         ?ResourceType $resourceType = null,
         ?array $whereActionIn = null,
         ?string $userIdentifier = null,
@@ -1179,8 +1265,9 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
     {
         [$sql, $parameterValues, $parameterTypes] = $this->getQueryInternal(
             $get,
-            $resourceClass,
-            $resourceIdentifier,
+            resourceClass: $resourceClass,
+            resourceIdentifier: $resourceIdentifier,
+            resourceIdentifiersIn: $resourceIdentifiersIn,
             resourceTypes: null === $resourceType ?
                 null :
                 (ResourceType::RESOURCE === $resourceType ?
@@ -1208,8 +1295,6 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
 
     /**
      * @param ResourceType[]|null $resourceTypes
-     * @param string[]|null       $groupIdentifiers
-     * @param string[]|null       $dynamicUserGroupIdentifiers
      *
      * @throws ApiError
      */
@@ -1217,11 +1302,12 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         string $get,
         ?string $resourceClass = null,
         ?string $resourceIdentifier = null,
+        ?array $resourceIdentifiersIn = null,
         ?array $resourceTypes = null,
         ?array $whereActionIn = null,
         ?string $userIdentifier = null,
-        mixed $groupIdentifiers = null,
-        mixed $dynamicUserGroupIdentifiers = null,
+        ?array $groupIdentifiers = null,
+        ?array $dynamicUserGroupIdentifiers = null,
         int $firstResultIndex = 0,
         ?int $maxNumResults = self::MAX_NUM_RESULTS_DEFAULT,
         array $options = []
@@ -1231,12 +1317,21 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         $parameterValues = [];
         $parameterTypes = [];
 
-        $authorizationResourceCriteria = $this->getAuthorizationResourceCriteria(null,
-            $resourceClass, $resourceIdentifier, $resourceTypes,
-            $parameterValues, $parameterTypes, $options);
+        $authorizationResourceCriteria = $this->getAuthorizationResourceCriteria(
+            null,
+            $resourceClass,
+            $resourceIdentifier,
+            $resourceIdentifiersIn,
+            $resourceTypes,
+            $parameterValues,
+            $parameterTypes,
+            $options);
 
-        $grantHolderCriteria = $this->getGrantHolderCriteria(null,
-            $userIdentifier, $groupIdentifiers, $dynamicUserGroupIdentifiers,
+        $grantHolderCriteria = $this->getGrantHolderCriteria(
+            null,
+            $userIdentifier,
+            $groupIdentifiers,
+            $dynamicUserGroupIdentifiers,
             $parameterValues, $parameterTypes);
 
         $limitAndOffsetStatement = ($maxNumResults !== null ? "LIMIT $maxNumResults" : '').
@@ -1607,10 +1702,16 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         }
     }
 
-    private function getAuthorizationResourceCriteria(?string $authorizationResourceAlias,
-        ?string $resourceClass = null, ?string $resourceIdentifier = null, ?array $resourceTypes = null,
-        array &$parameterValues = [], array &$parameterTypes = [], array $options = []): string
-    {
+    private function getAuthorizationResourceCriteria(
+        ?string $authorizationResourceAlias,
+        ?string $resourceClass = null,
+        ?string $resourceIdentifier = null,
+        ?array $resourceIdentifiersIn = null,
+        ?array $resourceTypes = null,
+        array &$parameterValues = [],
+        array &$parameterTypes = [],
+        array $options = []
+    ): string {
         $COLLECTION_RESOURCE_IDENTIFIER = self::COLLECTION_RESOURCE_IDENTIFIER;
 
         if (null === $resourceClass) {
@@ -1621,18 +1722,27 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
             $parameterValues['resourceClass'] = $resourceClass;
         }
 
-        if (null === $resourceIdentifier) {
-            $resourceIdentifierCriteria = 'true';
-        } else {
-            $resourceIdentifierCriteria = ($authorizationResourceAlias ? $authorizationResourceAlias.'.' : '').
-                'resource_identifier = :resourceIdentifier';
-            $parameterValues['resourceIdentifier'] = $resourceIdentifier;
-
-            // even if a resource identifier is provided, we still want to include the dynamic resource group type,
+        $resourceIdentifierCriteria = 'true';
+        if (null !== $resourceIdentifier || null !== $resourceIdentifiersIn) {
+            if (null !== $resourceIdentifier) {
+                $resourceIdentifierCriteria = ($authorizationResourceAlias ? $authorizationResourceAlias.'.' : '').
+                    'resource_identifier = :resourceIdentifier';
+                $parameterValues['resourceIdentifier'] = $resourceIdentifier;
+            } elseif (null !== $resourceIdentifiersIn) {
+                if ([] === $resourceIdentifiersIn) {
+                    $resourceIdentifierCriteria = 'false';
+                } else {
+                    $resourceIdentifierCriteria = ($authorizationResourceAlias ? $authorizationResourceAlias.'.' : '').
+                        'resource_identifier IN (:resourceIdentifier)';
+                    $parameterValues['resourceIdentifier'] = $resourceIdentifiersIn;
+                    $parameterTypes['resourceIdentifier'] = ArrayParameterType::STRING;
+                }
+            }
+            // even if a resource identifier filter is provided, we still want to include the dynamic resource group type,
             // because the resource may be a member of a dynamic resource group.
             if (null === $resourceTypes || in_array(ResourceType::RESOURCE, $resourceTypes, true)) {
                 $resourceIdentifierCriteria =
-                "($resourceIdentifierCriteria OR resource_type = :dynamicResourceGroupType)";
+                    "($resourceIdentifierCriteria OR resource_type = :dynamicResourceGroupType)";
                 $parameterValues['dynamicResourceGroupType'] = ResourceType::DYNAMIC_RESOURCE_GROUP->value;
             }
         }
@@ -1751,49 +1861,45 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
 
     private function hydrateResourceActionGrant(array $row): ResourceActionGrant
     {
-        // inherited/implicit means that the grant is not explicitly granted for the effective resource,
+        // inherited means that the grant is not explicitly granted for the effective resource,
         // but for a group resource that the effective resource is a member of, i.e., it's not found
         // in the grant table. That's why we generate a new identifier for it.
-        $isInherited = $row['resource_identifier'] !== $row['original_resource_identifier'];
-
-        $resourceActionGrant = new ResourceActionGrant();
-        $resourceActionGrant->setIsInherited($isInherited);
-        $resourceActionGrant->setIdentifier(UuidUtils::toStringUuid($row['identifier']));
-
-        // NOTE: we don't hydrate the full authorization resource here, since we probably won't need it
-        $resourceActionGrant->setResourceClass($row['resource_resource_class']);
-        $resourceActionGrant->setResourceIdentifier($row['resource_resource_identifier']);
-        $resourceActionGrant->setResourceType(
-            ResourceType::tryFrom((int) $row['resource_resource_type']) ?? ResourceType::RESOURCE);
-        $resourceActionGrant->setAuthorizationResourceIdentifier(
-            UuidUtils::toStringUuid($row['resource_identifier']));
+        if ($row['resource_identifier'] === $row['original_resource_identifier']) {
+            $identifier = UuidUtils::toStringUuid($row['identifier']);
+            $inheritedFromIdentifier = null;
+        } else {
+            $identifier = null;
+            $inheritedFromIdentifier = UuidUtils::toStringUuid($row['identifier']);
+        }
 
         if ($roleIdentifier = $row['role_role_identifier']) {
-            $resourceActionGrant->setRole(
-                $this->entityManager->getRepository(Role::class)->find(UuidUtils::toStringUuid($roleIdentifier))
-            );
+            $action = null;
+            $role = $this->entityManager->getRepository(Role::class)->find(UuidUtils::toStringUuid($roleIdentifier));
         } else {
-            $resourceActionGrant->setAction($row['action_action']);
-        }
-        $resourceActionGrant->setUserIdentifier($row['user_identifier']);
-        $resourceActionGrant->setUserGroup(($groupIdentifier = $row['user_group_identifier']) ?
-            $this->entityManager->getRepository(UserGroup::class)->find(
-                UuidUtils::toStringUuid($groupIdentifier)) : null);
-        $resourceActionGrant->setDynamicUserGroupIdentifier($row['dynamic_user_group_identifier']);
-        $resourceActionGrant->setCreatorId($row['creator_id']);
-        $resourceActionGrant->setDateCreated(($dateCreated = $row['date_created']) ?
-            new \DateTimeImmutable($dateCreated, new \DateTimeZone('UTC')) : null);
-        $resourceActionGrant->setShareable((bool) $row['shareable']);
-        if ($shareOfIdentifier = $row['share_of_identifier']) {
-            $resourceActionGrant->setShareOf(
-                $this->entityManager->getRepository(ResourceActionGrant::class)->find(UuidUtils::toStringUuid($shareOfIdentifier))
-            );
+            $action = $row['action_action'];
+            $role = null;
         }
 
-        $resourceActionGrant->setIsResourceOwnedByCurrentUser(
-            null !== ($row['owned_resource_identifier'] ?? null));
-
-        return $resourceActionGrant;
+        return ResourceActionGrant::create(
+            identifier: $identifier,
+            inheritedFromIdentifier: $inheritedFromIdentifier,
+            resourceClass: $row['resource_resource_class'],
+            resourceIdentifier: $row['resource_resource_identifier'],
+            resourceType: ResourceType::tryFrom((int) $row['resource_resource_type']) ?? ResourceType::RESOURCE,
+            action: $action,
+            role: $role,
+            userIdentifier: $row['user_identifier'],
+            userGroup: null !== ($groupIdentifier = $row['user_group_identifier']) ?
+                $this->entityManager->getRepository(UserGroup::class)->find(UuidUtils::toStringUuid($groupIdentifier)) : null,
+            dynamicUserGroupIdentifier: $row['dynamic_user_group_identifier'] ?? null,
+            shareable: (bool) $row['shareable'],
+            shareOf: null !== ($shareOfIdentifier = $row['share_of_identifier']) ?
+                $this->entityManager->getRepository(ResourceActionGrant::class)->find(UuidUtils::toStringUuid($shareOfIdentifier)) : null,
+            creatorId: $row['creator_id'],
+            dateCreated: null !== ($dateCreated = $row['date_created']) ?
+                new \DateTimeImmutable($dateCreated, new \DateTimeZone('UTC')) : null,
+            isResourceOwnedByCurrentUser: null !== ($row['owned_resource_identifier'] ?? null)
+        );
     }
 
     /**
@@ -1849,30 +1955,27 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
     private function resolveDynamicResourceGroups(
         ResolvingDynamicResourceGroupRequestedEvent $resolvingDynamicResourceGroupRequestedEvent,
         ?string $resourceIdentifier,
+        ?array $authorizationResourceIdentifiers,
         callable $processMatchingResolvedResourceIdentifiers
     ): void {
         if ($resolvingDynamicResourceGroupRequestedEvent->isResolvingDynamicResourceGroupRequested()) {
             $this->eventDispatcher->dispatch($resolvingDynamicResourceGroupRequestedEvent);
 
             foreach ($resolvingDynamicResourceGroupRequestedEvent
-                         ->getRequestedResourceClasses() as $resourceClass) {
-                foreach ($resolvingDynamicResourceGroupRequestedEvent
-                             ->getRequestedDynamicResourceGroupIdentifiers($resourceClass) as $dynamicResourceGroupIdentifier) {
-                    $resolvedResourceIdentifiers =
-                        $resolvingDynamicResourceGroupRequestedEvent->getMemberResourceIdentifiers(
-                            $resourceClass,
-                            $dynamicResourceGroupIdentifier
-                        );
+                         ->getResourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap() as $resourceClass => $resourceGroupIdentifiersToMemberResourceIdentifiersMap) {
+                foreach ($resourceGroupIdentifiersToMemberResourceIdentifiersMap as $dynamicResourceGroupIdentifier => $resolvedResourceIdentifiers) {
                     if (null === $resolvedResourceIdentifiers) {
                         throw new \LogicException(__FUNCTION__.
                             ": Dynamic resource group (resource class '$resourceClass', resource identifier ".
                             "'$dynamicResourceGroupIdentifier') was not resolved by any event subscriber");
                     }
 
-                    if (null === $resourceIdentifier) {
+                    if (null === $resourceIdentifier && null === $authorizationResourceIdentifiers) {
                         $resolvedResourceIdentifiersPassingFilter = $resolvedResourceIdentifiers;
-                    } elseif (in_array($resourceIdentifier, $resolvedResourceIdentifiers, true)) {
+                    } elseif (is_string($resourceIdentifier) && in_array($resourceIdentifier, $resolvedResourceIdentifiers, true)) {
                         $resolvedResourceIdentifiersPassingFilter = [$resourceIdentifier];
+                    } elseif (is_array($authorizationResourceIdentifiers)) {
+                        $resolvedResourceIdentifiersPassingFilter = array_values(array_intersect($authorizationResourceIdentifiers, $resolvedResourceIdentifiers));
                     } else {
                         $resolvedResourceIdentifiersPassingFilter = [];
                     }
@@ -1884,6 +1987,9 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
                     );
                 }
             }
+            $this->resolvingDynamicResourceGroupsRequestCache =
+                $resolvingDynamicResourceGroupRequestedEvent
+                    ->getResourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap();
         }
     }
 }

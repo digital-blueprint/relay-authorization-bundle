@@ -9,13 +9,25 @@ use Symfony\Contracts\EventDispatcher\Event;
 class ResolvingDynamicResourceGroupRequestedEvent extends Event
 {
     /**
-     * @var array<string, array<string, ?array<int, string>>>
+     * @param array<string, array<string, ?array<int, string>>> $resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap
      */
-    private array $resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap = [];
+    public function __construct(
+        private array $resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap = []
+    ) {
+        $this->resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap = [];
+    }
 
-    public function requestDynamicResourceGroupResolution(string $resourceClass, string $resourceGroupIdentifier): void
+    public function getResourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap(): array
     {
-        $this->resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap[$resourceClass][$resourceGroupIdentifier] = null;
+        return $this->resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap;
+    }
+
+    public function requestDynamicResourceGroupResolution(
+        string $resourceClass,
+        string $resourceGroupIdentifier
+    ): void {
+        $this->resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap[
+            $resourceClass][$resourceGroupIdentifier] = null;
     }
 
     public function isResolvingDynamicResourceGroupRequested(): bool
@@ -33,12 +45,18 @@ class ResolvingDynamicResourceGroupRequestedEvent extends Event
 
     public function getRequestedDynamicResourceGroupIdentifiers(string $resourceClass): array
     {
-        return array_keys($this->resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap[$resourceClass] ?? []);
+        return array_keys(
+            array_filter(
+                $this->resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap[$resourceClass] ?? [],
+                fn ($value) => null === $value
+            )
+        );
     }
 
     public function getMemberResourceIdentifiers(string $resourceClass, string $resourceGroupIdentifier): ?array
     {
-        return $this->resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap[$resourceClass][$resourceGroupIdentifier] ?? null;
+        return $this->resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap[
+            $resourceClass][$resourceGroupIdentifier] ?? null;
     }
 
     public function setMemberResourceIdentifiers(
@@ -46,6 +64,7 @@ class ResolvingDynamicResourceGroupRequestedEvent extends Event
         string $resourceGroupIdentifier,
         array $memberResourceIdentifiers
     ): void {
-        $this->resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap[$resourceClass][$resourceGroupIdentifier] = $memberResourceIdentifiers;
+        $this->resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap[
+            $resourceClass][$resourceGroupIdentifier] = $memberResourceIdentifiers;
     }
 }

@@ -22,6 +22,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Context;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\Ignore;
+use Symfony\Component\Uid\Uuid;
 
 #[ApiResource(
     shortName: 'AuthorizationResourceActionGrant',
@@ -280,10 +281,64 @@ class ResourceActionGrant
     #[Groups(['AuthorizationResourceActionGrant:output'])]
     private ?array $grantedActions = null;
 
-    private ?string $authorizationResourceIdentifier = null;
+    #[Groups(['AuthorizationResourceActionGrant:output'])]
+    private ?string $inheritedFromIdentifier = null;
 
-    private bool $isInherited = false;
+    private ?string $authorizationResourceIdentifier = null;
     private ?bool $isResourceOwnedByCurrentUser = null;
+
+    public static function create(
+        ?string $identifier,
+        ?string $inheritedFromIdentifier,
+        string $resourceClass,
+        string $resourceIdentifier,
+        ResourceType $resourceType,
+        ?string $action = null,
+        ?Role $role = null,
+        ?string $userIdentifier = null,
+        ?UserGroup $userGroup = null,
+        ?string $dynamicUserGroupIdentifier = null,
+        bool $shareable = false,
+        ?ResourceActionGrant $shareOf = null,
+        ?string $creatorId = null,
+        ?\DateTimeInterface $dateCreated = null,
+        ?bool $isResourceOwnedByCurrentUser = null
+    ): self {
+        $resourceActionGrant = new self();
+
+        if ($inheritedFromIdentifier !== null) {
+            $resourceActionGrant->setIdentifier(self::computeInheritedGrantIdentifier($inheritedFromIdentifier, $resourceIdentifier));
+            $resourceActionGrant->setInheritedFromIdentifier($inheritedFromIdentifier);
+        } elseif ($identifier !== null) {
+            $resourceActionGrant->setIdentifier($identifier);
+        } else {
+            $resourceActionGrant->setIdentifier(Uuid::v4()->toRfc4122());
+        }
+
+        $resourceActionGrant->setResourceClass($resourceClass);
+        $resourceActionGrant->setResourceIdentifier($resourceIdentifier);
+        $resourceActionGrant->setResourceType($resourceType);
+        $resourceActionGrant->setAction($action);
+        $resourceActionGrant->setRole($role);
+        $resourceActionGrant->setUserIdentifier($userIdentifier);
+        $resourceActionGrant->setUserGroup($userGroup);
+        $resourceActionGrant->setDynamicUserGroupIdentifier($dynamicUserGroupIdentifier);
+        $resourceActionGrant->setShareable($shareable);
+        $resourceActionGrant->setShareOf($shareOf);
+        $resourceActionGrant->setCreatorId($creatorId);
+        $resourceActionGrant->setDateCreated($dateCreated);
+        $resourceActionGrant->setIsResourceOwnedByCurrentUser($isResourceOwnedByCurrentUser);
+
+        return $resourceActionGrant;
+    }
+
+    private static function computeInheritedGrantIdentifier(string $inheritedFromIdentifier, string $resourceIdentifier): string
+    {
+        return Uuid::v5(
+            Uuid::fromString($inheritedFromIdentifier),
+            $resourceIdentifier
+        )->toRfc4122();
+    }
 
     public function getIdentifier(): ?string
     {
@@ -469,15 +524,14 @@ class ResourceActionGrant
             \DateTimeImmutable::createFromInterface($dateCreated) : null;
     }
 
-    #[Ignore]
-    public function isInherited(): bool
+    public function getInheritedFromIdentifier(): ?string
     {
-        return $this->isInherited;
+        return $this->inheritedFromIdentifier;
     }
 
-    public function setIsInherited(bool $isInherited): void
+    public function setInheritedFromIdentifier(?string $inheritedFromIdentifier): void
     {
-        $this->isInherited = $isInherited;
+        $this->inheritedFromIdentifier = $inheritedFromIdentifier;
     }
 
     #[Ignore]
@@ -486,21 +540,28 @@ class ResourceActionGrant
         return $this->isResourceOwnedByCurrentUser;
     }
 
-    public function setIsResourceOwnedByCurrentUser(bool $isResourceOwnedByCurrentUser): void
+    public function setIsResourceOwnedByCurrentUser(?bool $isResourceOwnedByCurrentUser): void
     {
         $this->isResourceOwnedByCurrentUser = $isResourceOwnedByCurrentUser;
     }
 
     public function __toString(): string
     {
-        return sprintf(
-            'ResourceActionGrant{class=%s, identifier=%s, action=%s, user=%s, userGroup=%s, dynamicUserGroup=%s}',
-            $this->getResourceClass(),
-            $this->getResourceIdentifier(),
-            $this->getAction(),
-            $this->getUserIdentifier(),
-            $this->getUserGroup() ? $this->getUserGroup()->getName() : 'null',
-            $this->getDynamicUserGroupIdentifier() ?? 'null'
-        );
+        return json_encode([
+            'identifier' => $this->getIdentifier(),
+            'inheritedFromIdentifier' => $this->getInheritedFromIdentifier(),
+            'resourceClass' => $this->getResourceClass(),
+            'resourceIdentifier' => $this->getResourceIdentifier(),
+            'resourceType' => $this->getResourceType()?->value,
+            'action' => $this->getAction(),
+            'roleIdentifier' => $this->getRole()?->getIdentifier(),
+            'userIdentifier' => $this->getUserIdentifier(),
+            'userGroupIdentifier' => $this->getUserGroup()?->getIdentifier(),
+            'dynamicUserGroup' => $this->getDynamicUserGroupIdentifier(),
+            'grantedActions' => $this->getGrantedActions(),
+            'shareable' => $this->getShareable(),
+            'shareOfIdentifier' => $this->getShareOf()?->getIdentifier(),
+            'creatorId' => $this->getCreatorId(),
+        ], JSON_PRETTY_PRINT);
     }
 }

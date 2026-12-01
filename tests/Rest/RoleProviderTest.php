@@ -104,7 +104,7 @@ class RoleProviderTest extends AbstractAuthorizationServiceTestCase
         $this->addResourceAndGrant(
             TestResources::TEST_RESOURCE_CLASS,
             ResourceActionGrantService::COLLECTION_RESOURCE_IDENTIFIER,
-            ResourceActionGrantService::OWN_ACTION,
+            action: ResourceActionGrantService::OWN_ACTION,
             userIdentifier: self::CURRENT_USER_IDENTIFIER
         );
 
@@ -145,7 +145,7 @@ class RoleProviderTest extends AbstractAuthorizationServiceTestCase
         $this->addResourceAndGrant(
             TestResources::TEST_RESOURCE_CLASS,
             self::TEST_RESOURCE_IDENTIFIER,
-            ResourceActionGrantService::OWN_ACTION,
+            action: ResourceActionGrantService::OWN_ACTION,
             userIdentifier: self::CURRENT_USER_IDENTIFIER
         );
 
@@ -353,7 +353,7 @@ class RoleProviderTest extends AbstractAuthorizationServiceTestCase
         $this->addResourceAndGrant(
             TestResources::TEST_RESOURCE_CLASS,
             self::TEST_RESOURCE_IDENTIFIER,
-            TestResources::READ_ACTION,
+            action: TestResources::READ_ACTION,
             userIdentifier: self::CURRENT_USER_IDENTIFIER
         );
 
@@ -383,7 +383,7 @@ class RoleProviderTest extends AbstractAuthorizationServiceTestCase
         $this->addResourceAndGrant(
             TestResources::TEST_RESOURCE_CLASS,
             self::TEST_RESOURCE_IDENTIFIER,
-            TestResources::UPDATE_ACTION,
+            action: TestResources::UPDATE_ACTION,
             userIdentifier: self::CURRENT_USER_IDENTIFIER
         );
 
@@ -470,7 +470,7 @@ class RoleProviderTest extends AbstractAuthorizationServiceTestCase
         $this->addResourceAndGrant(
             TestResources::TEST_RESOURCE_CLASS,
             AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
-            TestResources::CREATE_ACTION,
+            action: TestResources::CREATE_ACTION,
             userIdentifier: self::CURRENT_USER_IDENTIFIER
         );
 
@@ -487,7 +487,7 @@ class RoleProviderTest extends AbstractAuthorizationServiceTestCase
         $this->addResourceAndGrant(
             TestResources::TEST_RESOURCE_CLASS,
             AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
-            TestResources::READ_ACTION,
+            action: TestResources::READ_ACTION,
             userIdentifier: self::CURRENT_USER_IDENTIFIER
         );
 

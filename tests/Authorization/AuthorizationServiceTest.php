@@ -3306,6 +3306,7 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
 
         // -------------------------------------------------------------------------------------------
         $resourceActionsGrants = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead();
+        $this->assertCount(6, $resourceActionsGrants);
         $this->assertContainsResourceActionGrant($resourceActionsGrants, $r1ManageCU, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($resourceActionsGrants, $r1EditAU3, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($resourceActionsGrants, $r3DeleteG1, []);
@@ -3493,8 +3494,10 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         $this->assertCount(4, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_1_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_read, ['create_grants', 'delete']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource1, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_2_read, $resource1, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource1->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_2_read, $resource1->getResourceIdentifier(), ['create_grants']);
 
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             resourceType: ResourceType::RESOURCE
@@ -3502,8 +3505,10 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         $this->assertCount(4, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_1_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_read, ['create_grants', 'delete']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource1, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_2_read, $resource1, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource1->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_2_read, $resource1->getResourceIdentifier(), ['create_grants']);
 
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             resourceType: ResourceType::RESOURCE_GROUP
@@ -3514,16 +3519,20 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         $this->assertCount(4, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_1_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_read, ['create_grants', 'delete']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource1, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_2_read, $resource1, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource1->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_2_read, $resource1->getResourceIdentifier(), ['create_grants']);
 
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             self::TEST_RESOURCE_CLASS, self::TEST_RESOURCE_IDENTIFIER);
         $this->assertCount(4, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_1_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_read, ['create_grants', 'delete']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource1, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_2_read, $resource1, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource1->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_2_read, $resource1->getResourceIdentifier(), ['create_grants']);
 
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             self::TEST_RESOURCE_CLASS, self::TEST_RESOURCE_IDENTIFIER,
@@ -3532,8 +3541,10 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         $this->assertCount(4, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_1_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_read, ['create_grants', 'delete']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource1, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_2_read, $resource1, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource1->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_2_read, $resource1->getResourceIdentifier(), ['create_grants']);
 
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             self::TEST_RESOURCE_CLASS, self::TEST_RESOURCE_IDENTIFIER,
@@ -3548,14 +3559,16 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         $this->assertCount(3, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_coll_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_coll_res_group_create, []);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_coll_res_group_create, $resourceCollection, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_coll_res_group_create, $resourceCollection->getResourceIdentifier(), ['create_grants']);
 
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             resourceType: ResourceType::RESOURCE
         );
         $this->assertCount(2, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_coll_manage, ['create_grants', 'delete']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_coll_res_group_create, $resourceCollection, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_coll_res_group_create, $resourceCollection->getResourceIdentifier(), ['create_grants']);
 
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             resourceType: ResourceType::RESOURCE_GROUP
@@ -3567,14 +3580,16 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         $this->assertCount(3, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_coll_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_coll_res_group_create, []);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_coll_res_group_create, $resourceCollection, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_coll_res_group_create, $resourceCollection->getResourceIdentifier(), ['create_grants']);
 
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             self::TEST_RESOURCE_CLASS, AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER);
         $this->assertCount(3, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_coll_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_coll_res_group_create, []);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_coll_res_group_create, $resourceCollection, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_coll_res_group_create, $resourceCollection->getResourceIdentifier(), ['create_grants']);
 
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             self::TEST_RESOURCE_CLASS, AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
@@ -3582,7 +3597,8 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         );
         $this->assertCount(2, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_coll_manage, ['create_grants', 'delete']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_coll_res_group_create, $resourceCollection, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_coll_res_group_create, $resourceCollection->getResourceIdentifier(), ['create_grants']);
 
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             self::TEST_RESOURCE_CLASS, AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
@@ -3596,9 +3612,12 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead();
         $this->assertCount(7, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_res_group_1_manage, ['create_grants', 'delete']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource1, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource2, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_2_read, $resource1, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource1->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource2->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_2_read, $resource1->getResourceIdentifier(), ['create_grants']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_read, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_2_manage, ['create_grants', 'delete']);
@@ -3607,9 +3626,12 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
             resourceType: ResourceType::RESOURCE
         );
         $this->assertCount(6, $rags);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource1, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource2, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_2_read, $resource1, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource1->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource2->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_2_read, $resource1->getResourceIdentifier(), ['create_grants']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_read, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_2_manage, ['create_grants', 'delete']);
@@ -3634,9 +3656,12 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         $rags = array_merge($ragPage1, $ragPage2);
         $this->assertCount(7, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_res_group_1_manage, ['create_grants', 'delete']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource1, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource2, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_2_read, $resource1, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource1->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource2->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_2_read, $resource1->getResourceIdentifier(), ['create_grants']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_read, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_2_manage, ['create_grants', 'delete']);
@@ -3644,8 +3669,10 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             self::TEST_RESOURCE_CLASS, self::TEST_RESOURCE_IDENTIFIER);
         $this->assertCount(4, $rags);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource1, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_2_read, $resource1, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource1->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_2_read, $resource1->getResourceIdentifier(), ['create_grants']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_read, ['create_grants', 'delete']);
 
@@ -3653,8 +3680,10 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
             self::TEST_RESOURCE_CLASS, self::TEST_RESOURCE_IDENTIFIER,
             resourceType: ResourceType::RESOURCE);
         $this->assertCount(4, $rags);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource1, ['create_grants']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_2_read, $resource1, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource1->getResourceIdentifier(), ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_2_read, $resource1->getResourceIdentifier(), ['create_grants']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_manage, ['create_grants', 'delete']);
         $this->assertContainsResourceActionGrant($rags, $rag_1_read, ['create_grants', 'delete']);
 
@@ -3670,15 +3699,18 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead();
         $this->assertCount(4, $rags);
         $this->assertContainsResourceActionGrant($rags, $rag_res_group_2_read, ['share']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_2_read, $resource1, ['share']);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_1_manage, $resource2, ['create_grants']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_2_read, $resource1->getResourceIdentifier(), ['share']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_1_manage, $resource2->getResourceIdentifier(), ['create_grants']);
         $this->assertContainsResourceActionGrant($rags, $rag_2_manage, ['create_grants', 'delete']);
 
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             self::TEST_RESOURCE_CLASS, self::TEST_RESOURCE_IDENTIFIER,
             resourceType: ResourceType::RESOURCE);
         $this->assertCount(1, $rags);
-        $this->assertContainsInheritedResourceActionGrant($rags, $rag_res_group_2_read, $resource1, ['share']);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags, $rag_res_group_2_read, $resource1->getResourceIdentifier(), ['share']);
 
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             self::TEST_RESOURCE_CLASS, self::TEST_RESOURCE_IDENTIFIER,
@@ -3719,8 +3751,7 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
                 roleIdentifier: AuthorizationService::OWNER_ROLE_IDENTIFIER
             );
 
-        $action = AuthorizationService::OWN_ACTION;
-        $resourceIds = [
+        $dynamicResourceIds = [
             '1',
             '2',
             '3',
@@ -3729,20 +3760,14 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         $this->testResolvingDynamicResourceGroupRequestedEventSubscriber->setMemberResourceIdentifiers(
             self::TEST_RESOURCE_CLASS,
             self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER,
-            $resourceIds
+            $dynamicResourceIds
         );
 
         $assertContainsInheritedGrants =
             function (array $rags, array $resourceIds, ResourceActionGrant $dynamicResourceGroupGrant) {
                 foreach ($resourceIds as $resourceId) {
-                    $this->assertContainsResourceWhere($rags,
-                        function (ResourceActionGrant $resourceActionGrant) use ($resourceId, $dynamicResourceGroupGrant) {
-                            return $resourceActionGrant->getIdentifier() === $dynamicResourceGroupGrant->getIdentifier()
-                                && $resourceActionGrant->getResourceClass() === self::TEST_RESOURCE_CLASS
-                                && $resourceActionGrant->getResourceIdentifier() === $resourceId
-                                && $resourceActionGrant->getResourceType() === ResourceType::RESOURCE
-                                && $resourceActionGrant->getAction() === $dynamicResourceGroupGrant->getAction();
-                        }
+                    $this->assertContainsInheritedResourceActionGrant(
+                        $rags, $dynamicResourceGroupGrant, $resourceId
                     );
                 }
             };
@@ -3752,8 +3777,8 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
             resourceIdentifier: null,
             resourceType: null
         );
-        $this->assertCount(count($resourceIds) + 1, $rags);
-        $assertContainsInheritedGrants($rags, $resourceIds, $dynamicResourceGroupGrant);
+        $this->assertCount(count($dynamicResourceIds) + 1, $rags);
+        $assertContainsInheritedGrants($rags, $dynamicResourceIds, $dynamicResourceGroupGrant);
         $this->assertContainsResourceWhere($rags,
             function (ResourceActionGrant $resourceActionGrant) use ($dynamicResourceGroupGrant) {
                 return $resourceActionGrant->getIdentifier() === $dynamicResourceGroupGrant->getIdentifier()
@@ -3769,8 +3794,8 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
             resourceIdentifier: null,
             resourceType: ResourceType::RESOURCE
         );
-        $this->assertCount(count($resourceIds), $rags);
-        $assertContainsInheritedGrants($rags, $resourceIds, $dynamicResourceGroupGrant);
+        $this->assertCount(count($dynamicResourceIds), $rags);
+        $assertContainsInheritedGrants($rags, $dynamicResourceIds, $dynamicResourceGroupGrant);
 
         $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             self::TEST_RESOURCE_CLASS,
@@ -3795,7 +3820,969 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         );
     }
 
-    public function testGetResourceActionGrantsUserIsAuthorizedToReadWithDynamicResourceGroupsErrorNoSubsriber(): void
+    public function testGetResourceActionGrantsUserIsAuthorizedToReadWithDynamicResourceGroupsMultipleGrantHolders(): void
+    {
+        $action = array_keys(TestResources::TEST_RESOURCE_ITEM_ACTIONS)[0];
+        $roleIdentifier = $this->addRoleReader(self::TEST_RESOURCE_CLASS)->getIdentifier();
+
+        $singleResourceIds = [
+            'r0', // single resource, in dynamic group 1, in static group
+            'r1', // single resource, in dynamic group 1 + dynamic group 2
+            'r2', // in dynamic group 2
+            'r3', // single resource, in static group
+        ];
+        $dynamicResourceGroupIds = [
+            'drg0',
+            'drg1',
+        ];
+
+        $dynamicResourceGroup0Grant =
+            $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+                self::TEST_RESOURCE_CLASS,
+                $dynamicResourceGroupIds[0],
+                resourceType: ResourceType::DYNAMIC_RESOURCE_GROUP,
+                userIdentifier: self::CURRENT_USER_IDENTIFIER,
+                roleIdentifier: AuthorizationService::OWNER_ROLE_IDENTIFIER
+            );
+        $this->testResolvingDynamicResourceGroupRequestedEventSubscriber->setMemberResourceIdentifiers(
+            self::TEST_RESOURCE_CLASS,
+            $dynamicResourceGroupIds[0],
+            array_slice($singleResourceIds, 0, 2)
+        );
+
+        $dynamicResourceGroup1Grant =
+            $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+                self::TEST_RESOURCE_CLASS,
+                $dynamicResourceGroupIds[1],
+                resourceType: ResourceType::DYNAMIC_RESOURCE_GROUP,
+                userIdentifier: self::ANOTHER_USER_IDENTIFIER,
+                roleIdentifier: $roleIdentifier,
+                shareable: true
+            );
+        $this->testResolvingDynamicResourceGroupRequestedEventSubscriber->setMemberResourceIdentifiers(
+            self::TEST_RESOURCE_CLASS,
+            $dynamicResourceGroupIds[1],
+            array_slice($singleResourceIds, 1, 2)
+        );
+
+        $singleResource0Grant = $this->addResourceAndOwnerGrantToTestDB(
+            self::TEST_RESOURCE_CLASS,
+            $singleResourceIds[0],
+            self::ANOTHER_USER_IDENTIFIER.'_2'
+        );
+        $singleResource1Grant = $this->addResourceAndGrant(
+            self::TEST_RESOURCE_CLASS,
+            $singleResourceIds[1],
+            action: $action,
+            userIdentifier: self::ANOTHER_USER_IDENTIFIER.'_2'
+        );
+        $singleResource3Grant = $this->addResourceAndGrant(
+            self::TEST_RESOURCE_CLASS,
+            $singleResourceIds[3],
+            roleIdentifier: $roleIdentifier,
+            userIdentifier: self::ANOTHER_USER_IDENTIFIER.'_2'
+        );
+
+        $staticResourceGroupGrant = $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_RESOURCE_GROUP_IDENTIFIER,
+            ResourceType::RESOURCE_GROUP,
+            action: AuthorizationService::OWN_ACTION,
+            userIdentifier: self::ANOTHER_USER_IDENTIFIER.'_3'
+        );
+        $this->testEntityManager->addResourceToResourceGroup(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_RESOURCE_GROUP_IDENTIFIER,
+            $singleResourceIds[0]
+        );
+        $this->testEntityManager->addResourceToResourceGroup(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_RESOURCE_GROUP_IDENTIFIER,
+            $singleResourceIds[3]
+        );
+
+        // ------------------------------------------------------------------
+        // current user
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS_2,
+            resourceIdentifier: null,
+            resourceType: null
+        ));
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: null
+        );
+
+        $this->assertCount(7, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup0Grant,
+            ['create_grants', 'delete']
+        );
+        foreach (array_slice($singleResourceIds, 0, 2) as $singleResourceId) {
+            $this->assertContainsInheritedResourceActionGrant(
+                $rags,
+                $dynamicResourceGroup0Grant,
+                $singleResourceId,
+                ['create_grants']
+            );
+        }
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup1Grant,
+            $singleResourceIds[1],
+            ['create_grants']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource0Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource1Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[0],
+            resourceType: null
+        );
+        // dump(array_map(function($r) { return (string) $r; }, $rags));
+        $this->assertCount(3, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource0Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup0Grant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[1],
+            resourceType: null
+        );
+        $this->assertCount(3, $rags);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup1Grant,
+            $singleResourceIds[1],
+            ['create_grants']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource1Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource1Grant,
+            ['create_grants', 'delete']
+        );
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[2],
+            resourceType: null
+        ));
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[3],
+            resourceType: null
+        ));
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::RESOURCE
+        );
+        $this->assertCount(6, $rags);
+        foreach (array_slice($singleResourceIds, 0, 2) as $singleResourceId) {
+            $this->assertContainsInheritedResourceActionGrant(
+                $rags,
+                $dynamicResourceGroup0Grant,
+                $singleResourceId,
+                ['create_grants']
+            );
+        }
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup1Grant,
+            $singleResourceIds[1],
+            ['create_grants']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource0Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource1Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::DYNAMIC_RESOURCE_GROUP
+        );
+        $this->assertCount(1, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup0Grant,
+            ['create_grants', 'delete']
+        );
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::RESOURCE_GROUP
+        ));
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[0],
+            resourceType: ResourceType::RESOURCE
+        );
+        $this->assertCount(3, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource0Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup0Grant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+
+        // ----------------------------------------------------------------
+        // another user
+        $this->login(self::ANOTHER_USER_IDENTIFIER);
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS_2,
+            resourceIdentifier: null,
+            resourceType: null
+        ));
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: null
+        );
+        $this->assertCount(3, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup1Grant,
+            ['share']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup1Grant,
+            $singleResourceIds[1],
+            ['share']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup1Grant,
+            $singleResourceIds[2],
+            ['share']
+        );
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::RESOURCE
+        );
+        $this->assertCount(2, $rags);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup1Grant,
+            $singleResourceIds[1],
+            ['share']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup1Grant,
+            $singleResourceIds[2],
+            ['share']
+        );
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::DYNAMIC_RESOURCE_GROUP
+        );
+        $this->assertCount(1, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup1Grant,
+            ['share']
+        );
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::RESOURCE_GROUP,
+        ));
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[1],
+            resourceType: null,
+        );
+        $this->assertCount(1, $rags);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup1Grant,
+            $singleResourceIds[1],
+            ['share']
+        );
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[1],
+            resourceType: ResourceType::RESOURCE,
+        );
+        $this->assertCount(1, $rags);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup1Grant,
+            $singleResourceIds[1],
+            ['share']
+        );
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[1],
+            resourceType: ResourceType::DYNAMIC_RESOURCE_GROUP,
+        ));
+
+        // ----------------------------------------------------------------
+        // another user 2
+        $this->login(self::ANOTHER_USER_IDENTIFIER.'_2');
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS_2,
+            resourceIdentifier: null,
+            resourceType: null
+        ));
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: null
+        );
+        $this->assertCount(5, $rags);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup0Grant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource0Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource1Grant,
+            []
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource3Grant,
+            []
+        );
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[0],
+            resourceType: null
+        );
+        $this->assertCount(3, $rags);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup0Grant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource0Grant,
+            ['create_grants', 'delete']
+        );
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[1],
+            resourceType: null
+        );
+        $this->assertCount(1, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource1Grant,
+            []
+        );
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[2],
+            resourceType: null
+        ));
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[3],
+            resourceType: null
+        );
+        $this->assertCount(1, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource3Grant,
+            []
+        );
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::RESOURCE
+        );
+        $this->assertCount(5, $rags);
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup0Grant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource0Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource1Grant,
+            []
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource3Grant,
+            []
+        );
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::RESOURCE_GROUP
+        ));
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::DYNAMIC_RESOURCE_GROUP
+        ));
+
+        // ----------------------------------------------------------------
+        // another user 2
+        $this->login(self::ANOTHER_USER_IDENTIFIER.'_3');
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS_2,
+            resourceIdentifier: null,
+            resourceType: null
+        ));
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: null
+        );
+        $this->assertCount(6, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource0Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource3Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[3],
+            ['create_grants']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup0Grant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::RESOURCE
+        );
+        $this->assertCount(5, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource0Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource3Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[3],
+            ['create_grants']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup0Grant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::RESOURCE_GROUP
+        );
+        $this->assertCount(1, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            ['create_grants', 'delete']
+        );
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::DYNAMIC_RESOURCE_GROUP
+        ));
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[0],
+            resourceType: null
+        );
+        $this->assertCount(3, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource0Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup0Grant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[1],
+            resourceType: null,
+        ));
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[2],
+            resourceType: null,
+        ));
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[3],
+            resourceType: null
+        );
+        $this->assertCount(2, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource3Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[3],
+            ['create_grants']
+        );
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: $singleResourceIds[0],
+            resourceType: ResourceType::RESOURCE
+        );
+        $this->assertCount(3, $rags);
+        $this->assertContainsResourceActionGrant(
+            $rags,
+            $singleResource0Grant,
+            ['create_grants', 'delete']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $staticResourceGroupGrant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+        $this->assertContainsInheritedResourceActionGrant(
+            $rags,
+            $dynamicResourceGroup0Grant,
+            $singleResourceIds[0],
+            ['create_grants']
+        );
+
+        // ----------------------------------------------------------------
+        // some user
+        $this->login('some_user');
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            null,
+            resourceIdentifier: null,
+            resourceType: null
+        ));
+    }
+
+    public function testGetResourceActionGrantsUserIsAuthorizedToReadWithDynamicResourceGroupsMixed(): void
+    {
+        $resourceIds = [
+            'r0', // single resource (with direct grant)
+            'r1', // single resource + in dynamic group 1
+            'r2', // single resource + in dynamic group 1
+            'r3', // in dynamic group 1 + dynamic group 2
+            'r4', // in dynamic group 2
+            'r5', // single resource + in dynamic group 2 + static group
+            'r6', // single resource + in static group
+            'r7', // in static group
+        ];
+
+        $action1 = array_keys(TestResources::TEST_RESOURCE_ITEM_ACTIONS)[0];
+        $action2 = array_keys(TestResources::TEST_RESOURCE_ITEM_ACTIONS)[1];
+        $action3 = array_keys(TestResources::TEST_RESOURCE_ITEM_ACTIONS)[2];
+        $action4 = array_keys(TestResources::TEST_RESOURCE_ITEM_ACTIONS)[3];
+
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            $resourceIds[0],
+            resourceType: ResourceType::RESOURCE,
+            action: $action1,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            $resourceIds[1],
+            resourceType: ResourceType::RESOURCE,
+            action: $action2,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            $resourceIds[2],
+            resourceType: ResourceType::RESOURCE,
+            action: $action3,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            $resourceIds[5],
+            resourceType: ResourceType::RESOURCE,
+            action: $action4,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            $resourceIds[6],
+            resourceType: ResourceType::RESOURCE,
+            action: $action4,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
+        $this->testEntityManager->addAuthorizationResource(
+            self::TEST_RESOURCE_CLASS,
+            $resourceIds[7],
+            resourceType: ResourceType::RESOURCE,
+        );
+
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_RESOURCE_GROUP_IDENTIFIER,
+            resourceType: ResourceType::RESOURCE_GROUP,
+            action: $action1,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
+        foreach (array_slice($resourceIds, 5, 3) as $staticResourceId) {
+            $this->testEntityManager->addResourceToResourceGroup(
+                self::TEST_RESOURCE_CLASS,
+                self::TEST_RESOURCE_GROUP_IDENTIFIER,
+                $staticResourceId
+            );
+        }
+
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER,
+            resourceType: ResourceType::DYNAMIC_RESOURCE_GROUP,
+            action: $action2,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
+
+        $this->testResolvingDynamicResourceGroupRequestedEventSubscriber->setMemberResourceIdentifiers(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER,
+            array_slice($resourceIds, 1, 3)
+        );
+
+        // dynamic resource group 2 has two granted actions
+        $rag = $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER.'_2',
+            resourceType: ResourceType::DYNAMIC_RESOURCE_GROUP,
+            action: $action3,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
+        $this->testEntityManager->addResourceActionGrant(
+            $rag->getAuthorizationResource(),
+            action: $action4,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
+        $this->testResolvingDynamicResourceGroupRequestedEventSubscriber->setMemberResourceIdentifiers(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER.'_2',
+            array_slice($resourceIds, 3, 3)
+        );
+
+        // add some noise:
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            $resourceIds[0],
+            resourceType: ResourceType::RESOURCE,
+            action: $action2,
+            userIdentifier: self::ANOTHER_USER_IDENTIFIER
+        );
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            $resourceIds[1],
+            resourceType: ResourceType::RESOURCE,
+            action: $action1,
+            userIdentifier: self::ANOTHER_USER_IDENTIFIER
+        );
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER.'_3',
+            resourceType: ResourceType::DYNAMIC_RESOURCE_GROUP,
+            action: $action4,
+            userIdentifier: self::ANOTHER_USER_IDENTIFIER
+        );
+        $this->testResolvingDynamicResourceGroupRequestedEventSubscriber->setMemberResourceIdentifiers(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER.'_3',
+            $resourceIds
+        );
+        // end noise
+
+        $expectedResourceIdsToAttributes = [
+            self::TEST_RESOURCE_GROUP_IDENTIFIER => [[$action1], ResourceType::RESOURCE_GROUP],
+            self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER => [[$action2], ResourceType::DYNAMIC_RESOURCE_GROUP],
+            self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER.'_2' => [[$action3, $action4], ResourceType::DYNAMIC_RESOURCE_GROUP],
+            $resourceIds[0] => [[$action1], ResourceType::RESOURCE],
+            $resourceIds[1] => [[$action2, $action2], ResourceType::RESOURCE],
+            $resourceIds[2] => [[$action2, $action3], ResourceType::RESOURCE],
+            $resourceIds[3] => [[$action2, $action3, $action4], ResourceType::RESOURCE],
+            $resourceIds[4] => [[$action3, $action4], ResourceType::RESOURCE],
+            $resourceIds[5] => [[$action1, $action3, $action4, $action4], ResourceType::RESOURCE],
+            $resourceIds[6] => [[$action1, $action4], ResourceType::RESOURCE],
+            $resourceIds[7] => [[$action1], ResourceType::RESOURCE],
+        ];
+
+        $assertContainsGrants =
+            function (array $rags, array $resourceIdsToAttributes) {
+                foreach ($resourceIdsToAttributes as $resourceId => [$actions, $resourceType]) {
+                    foreach (array_count_values($actions) as $action => $count) {
+                        $this->assertCount($count, $this->selectWhere($rags,
+                            function (ResourceActionGrant $resourceActionGrant) use ($resourceId, $resourceType, $action) {
+                                return $resourceActionGrant->getResourceClass() === self::TEST_RESOURCE_CLASS
+                                    && $resourceActionGrant->getResourceIdentifier() === $resourceId
+                                    && $resourceActionGrant->getResourceType() === $resourceType
+                                    && $resourceActionGrant->getAction() === $action;
+                            }
+                        ), 'Expected resource action grant not found for resourceId: '.$resourceId.', resourceType: '.$resourceType->value.', action: '.$action);
+                    }
+                }
+            };
+
+        $this->clearCaches();
+        $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: null
+        );
+
+        $this->assertCount(array_reduce(
+            $expectedResourceIdsToAttributes,
+            function ($carry, $item) {
+                return $carry + count($item[0]);
+            }, 0), $rags);
+        $assertContainsGrants($rags, $expectedResourceIdsToAttributes);
+
+        $this->clearCaches();
+        $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+            self::TEST_RESOURCE_CLASS_2,
+            resourceIdentifier: null,
+            resourceType: null
+        ));
+
+        foreach ($expectedResourceIdsToAttributes as $resourceId => [$actions, $resourceType]) {
+            $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+                self::TEST_RESOURCE_CLASS,
+                resourceIdentifier: $resourceId,
+                resourceType: null,
+            );
+            $this->assertCount(count($actions), $rags);
+            $assertContainsGrants($rags, [$resourceId => [$actions, $resourceType]]);
+        }
+
+        foreach ($expectedResourceIdsToAttributes as $resourceId => [$actions, $resourceType]) {
+            foreach (ResourceType::cases() as $currentResourceType) {
+                $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
+                    self::TEST_RESOURCE_CLASS,
+                    resourceIdentifier: $resourceId,
+                    resourceType: $currentResourceType,
+                );
+                if ($resourceType === $currentResourceType) {
+                    $this->assertCount(count($actions), $rags);
+                    $assertContainsGrants($rags, [$resourceId => [$actions, $resourceType]]);
+                } else {
+                    $this->assertEmpty($rags);
+                }
+            }
+        }
+    }
+
+    public function testGetResourceActionGrantsUserIsAuthorizedToReadWithDynamicResourceGroupsErrorNoSubscriber(): void
     {
         $this->testEntityManager->addAuthorizationResourceAndActionGrant(
             self::TEST_RESOURCE_CLASS,

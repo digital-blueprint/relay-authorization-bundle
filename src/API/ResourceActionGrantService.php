@@ -127,7 +127,7 @@ class ResourceActionGrantService
         ?string $userIdentifier = null,
         ?string $userGroupIdentifier = null,
         ?string $dynamicGroupIdentifier = null,
-        ?bool $shareable = null): ResourceActionGrant
+        bool $shareable = false): ResourceActionGrant
     {
         return $this->authorizationService->addResourceActionGrantByResourceClassAndIdentifier(
             $resourceClass,

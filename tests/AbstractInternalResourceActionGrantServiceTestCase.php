@@ -6,10 +6,10 @@ namespace Dbp\Relay\AuthorizationBundle\Tests;
 
 use Dbp\Relay\AuthorizationBundle\API\ResourceActionGrantService;
 use Dbp\Relay\AuthorizationBundle\Authorization\AuthorizationService;
-use Dbp\Relay\AuthorizationBundle\Entity\AuthorizationResource;
 use Dbp\Relay\AuthorizationBundle\Entity\AvailableResourceClassAction;
 use Dbp\Relay\AuthorizationBundle\Entity\ResourceActionGrant;
 use Dbp\Relay\AuthorizationBundle\Entity\Role;
+use Dbp\Relay\AuthorizationBundle\Enums\ResourceType;
 use Dbp\Relay\AuthorizationBundle\Service\InternalResourceActionGrantService;
 use Dbp\Relay\AuthorizationBundle\Tests\EventSubscriber\TestResolvingDynamicResourceGroupRequestedEventSubscriber;
 use Dbp\Relay\AuthorizationBundle\Tests\EventSubscriber\TestResourceActionGrantAddedEventSubscriber;
@@ -17,7 +17,7 @@ use Dbp\Relay\AuthorizationBundle\TestUtils\TestEntityManager;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
-use Symfony\Component\Uid\UuidV7;
+use Symfony\Component\Uid\Uuid;
 
 abstract class AbstractInternalResourceActionGrantServiceTestCase extends KernelTestCase
 {
@@ -38,6 +38,13 @@ abstract class AbstractInternalResourceActionGrantServiceTestCase extends Kernel
     protected EventDispatcher $eventDispatcher;
     protected ?TestResourceActionGrantAddedEventSubscriber $testResourceActionGrantAddedEventSubscriber = null;
     protected ?TestResolvingDynamicResourceGroupRequestedEventSubscriber $testResolvingDynamicResourceGroupRequestedEventSubscriber = null;
+
+    protected static function printResourceActionGrants(array $rags): void
+    {
+        foreach ($rags as $rag) {
+            echo (string) $rag."\n";
+        }
+    }
 
     protected static function getAvailableResourceClassActions(string $resourceClass, string $resourceIdentifier): array
     {
@@ -97,6 +104,11 @@ abstract class AbstractInternalResourceActionGrantServiceTestCase extends Kernel
         $this->testEntityManager = null;
     }
 
+    protected function clearCaches(): void
+    {
+        $this->internalResourceActionGrantService->reset();
+    }
+
     protected function addRoleReader(
         string $resourceClass = TestResources::TEST_RESOURCE_CLASS,
     ): Role {
@@ -152,12 +164,12 @@ abstract class AbstractInternalResourceActionGrantServiceTestCase extends Kernel
         $this->assertTrue($this->containsResource($resources, $resource), 'resource array does not contain given resource');
     }
 
-    protected function assertContainsResourceWhere(array $resources, callable $criteria): void
+    protected function assertContainsResourceWhere(array $resources, callable $criteria, ?string $message = null): void
     {
         $this->assertCount(
             1,
             $this->selectWhere($resources, $criteria),
-            'resource array does not contain resource matching criteria'
+            'resource array does not contain resource matching criteria. '.$message
         );
     }
 
@@ -190,8 +202,8 @@ abstract class AbstractInternalResourceActionGrantServiceTestCase extends Kernel
     {
         $this->assertCount(1, $this->selectWhere($rags,
             function (ResourceActionGrant $rag) use ($ragExpected, $grantedActionsExpected) {
-                return false === $rag->isInherited()
-                    && $rag->getIdentifier() === $ragExpected->getIdentifier()
+                return $rag->getIdentifier() === $ragExpected->getIdentifier()
+                    && $rag->getInheritedFromIdentifier() === $ragExpected->getInheritedFromIdentifier()
                     && $rag->getResourceClass() === $ragExpected->getResourceClass()
                     && $rag->getResourceIdentifier() === $ragExpected->getResourceIdentifier()
                     && $rag->getResourceType() === $ragExpected->getResourceType()
@@ -207,18 +219,19 @@ abstract class AbstractInternalResourceActionGrantServiceTestCase extends Kernel
             }), (string) $ragExpected);
     }
 
-    protected function assertContainsInheritedResourceActionGrant(array $rags,
-        ResourceActionGrant $sourceRag, AuthorizationResource $effectiveResource,
+    protected function assertContainsInheritedResourceActionGrant(
+        array $rags,
+        ResourceActionGrant $sourceRag,
+        string $resourceIdentifier,
         ?array $grantedActionsExpected = null): void
     {
         $this->assertCount(1, $this->selectWhere($rags,
-            function (ResourceActionGrant $rag) use ($sourceRag, $effectiveResource, $grantedActionsExpected): bool {
-                return $rag->isInherited()
-                    && UuidV7::isValid($rag->getIdentifier())
-                    && $rag->getIdentifier() === $sourceRag->getIdentifier()
-                    && $rag->getResourceClass() === $effectiveResource->getResourceClass()
-                    && $rag->getResourceIdentifier() === $effectiveResource->getResourceIdentifier()
-                    && $rag->getResourceType() === $effectiveResource->getResourceType()
+            function (ResourceActionGrant $rag) use ($sourceRag, $resourceIdentifier, $grantedActionsExpected): bool {
+                return Uuid::isValid($rag->getIdentifier())
+                    && $rag->getInheritedFromIdentifier() === $sourceRag->getIdentifier()
+                    && $rag->getResourceClass() === $sourceRag->getResourceClass()
+                    && $rag->getResourceIdentifier() === $resourceIdentifier
+                    && $rag->getResourceType() === ResourceType::RESOURCE
                     && $rag->getAction() === $sourceRag->getAction()
                     && $rag->getRole() === $sourceRag->getRole()
                     && $rag->getUserIdentifier() === $sourceRag->getUserIdentifier()

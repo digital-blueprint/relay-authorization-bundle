@@ -50,12 +50,47 @@ class TestEntityManager extends CoreTestEntityManager
         );
     }
 
+    public function addResourceActionGrantByResourceClassAndIdentifier(
+        string $resourceClass,
+        string $resourceIdentifier,
+        ResourceType $resourceType = ResourceType::RESOURCE,
+        ?string $action = null,
+        ?string $userIdentifier = null,
+        ?UserGroup $userGroup = null,
+        ?string $dynamicUserGroupIdentifier = null,
+        ?string $roleIdentifier = null,
+        ?string $creatorId = null,
+        ?bool $shareable = null,
+        ?ResourceActionGrant $shareOf = null
+    ): ResourceActionGrant {
+        $authorizationResource = $this->getAuthorizationResourceByResourceClassAndIdentifier(
+            resourceClass: $resourceClass,
+            resourceIdentifier: $resourceIdentifier,
+            resourceType: $resourceType
+        );
+
+        return $this->addResourceActionGrantInternal(
+            authorizationResource: $authorizationResource,
+            action: $action,
+            userIdentifier: $userIdentifier,
+            userGroup: $userGroup,
+            dynamicUserGroupIdentifier: $dynamicUserGroupIdentifier,
+            roleIdentifier: $roleIdentifier,
+            creatorId: $creatorId,
+            shareable: $shareable,
+            shareOf: $shareOf
+        );
+    }
+
     public function addAuthorizationResourceAndActionGrant(
         string $resourceClass, string $resourceIdentifier,
         ResourceType $resourceType = ResourceType::RESOURCE,
         ?string $action = null,
-        ?string $userIdentifier = null, ?UserGroup $userGroup = null, ?string $dynamicUserGroupIdentifier = null,
+        ?string $userIdentifier = null,
+        ?UserGroup $userGroup = null,
+        ?string $dynamicUserGroupIdentifier = null,
         ?string $roleIdentifier = null,
+        bool $shareable = false,
         ?string $creatorId = null): ResourceActionGrant
     {
         $authorizationResource = $this->addAuthorizationResource(
@@ -67,7 +102,8 @@ class TestEntityManager extends CoreTestEntityManager
             userGroup: $userGroup,
             dynamicUserGroupIdentifier: $dynamicUserGroupIdentifier,
             roleIdentifier: $roleIdentifier,
-            creatorId: $creatorId
+            creatorId: $creatorId,
+            shareable: $shareable
         );
     }
 
