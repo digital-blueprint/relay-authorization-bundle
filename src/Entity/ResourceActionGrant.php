@@ -552,7 +552,7 @@ class ResourceActionGrant
             'inheritedFromIdentifier' => $this->getInheritedFromIdentifier(),
             'resourceClass' => $this->getResourceClass(),
             'resourceIdentifier' => $this->getResourceIdentifier(),
-            'resourceType' => $this->getResourceType()?->value,
+            'resourceType' => $this->getResourceType()->value,
             'action' => $this->getAction(),
             'roleIdentifier' => $this->getRole()?->getIdentifier(),
             'userIdentifier' => $this->getUserIdentifier(),

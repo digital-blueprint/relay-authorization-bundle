@@ -1073,6 +1073,7 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
                     self::GET_RESOURCE_ACTION_GRANTS,
                     resourceClass: $resourceClass,
                     resourceIdentifiersIn: $resourceIdentifiers,
+                    resourceType: ResourceType::RESOURCE,
                 ) as $grant) {
                     $grant->setIsResourceOwnedByCurrentUser(true);
                     $resourceActionGrants[$grant->getIdentifier()] = $grant;

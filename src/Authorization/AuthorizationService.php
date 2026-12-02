@@ -857,9 +857,12 @@ class AuthorizationService extends AbstractAuthorizationService implements Logge
      * @throws ApiError
      */
     public function getResourceActionGrantsCurrentUserIsAuthorizedToRead(
-        ?string $resourceClass = null, ?string $resourceIdentifier = null, ?ResourceType $resourceType = null,
-        int $firstResultIndex = 0, int $maxNumResults = self::MAX_NUM_RESULTS_DEFAULT): array
-    {
+        ?string $resourceClass = null,
+        ?string $resourceIdentifier = null,
+        ?ResourceType $resourceType = null,
+        int $firstResultIndex = 0,
+        int $maxNumResults = self::MAX_NUM_RESULTS_DEFAULT
+    ): array {
         $userIdentifier = $this->getUserIdentifier() !== null ?
             $this->getUserIdentifier() : InternalResourceActionGrantService::FALSE;
         $groupIdentifiers = $this->getUserIdentifier() !== null ?
