@@ -48,6 +48,44 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
         );
     }
 
+    public function testGetSharedResourceActionGrantItemAsParentGrantHolder(): void
+    {
+        $resource = $this->addResourceToTestDB(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_RESOURCE_GROUP_IDENTIFIER,
+            ResourceType::RESOURCE);
+        $resourceActionGrantUserReadShareable = $this->addResourceActionGrantToTestDB(
+            $resource,
+            action: TestResources::READ_ACTION,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER,
+            shareable: true);
+        $resourceActionGrantShared = $this->addResourceActionGrantToTestDB(
+            $resource,
+            action: TestResources::READ_ACTION,
+            userIdentifier: self::ANOTHER_USER_IDENTIFIER,
+            shareOf: $resourceActionGrantUserReadShareable);
+
+        $resourceActionGrantItemShared = $this->resourceActionGrantProviderTester->getItem(
+            $resourceActionGrantShared->getIdentifier());
+
+        $this->assertEquals($resourceActionGrantShared->getIdentifier(), $resourceActionGrantItemShared->getIdentifier());
+        $this->assertEquals($resourceActionGrantShared->getAuthorizationResource()->getIdentifier(), $resourceActionGrantItemShared->getAuthorizationResource()->getIdentifier());
+        $this->assertEquals($resourceActionGrantShared->getResourceClass(), $resourceActionGrantItemShared->getResourceClass());
+        $this->assertEquals($resourceActionGrantShared->getResourceIdentifier(), $resourceActionGrantItemShared->getResourceIdentifier());
+        $this->assertEquals($resourceActionGrantShared->getResourceType(), $resourceActionGrantItemShared->getResourceType());
+        $this->assertEquals($resourceActionGrantShared->getAction(), $resourceActionGrantItemShared->getAction());
+        $this->assertEquals($resourceActionGrantShared->getRole(), $resourceActionGrantItemShared->getRole());
+        $this->assertEquals($resourceActionGrantShared->getUserIdentifier(), $resourceActionGrantItemShared->getUserIdentifier());
+        $this->assertIsPermutationOf(
+            $resourceActionGrantItemShared->getGrantedActions(),
+            ['delete']
+        );
+        $this->assertSame(
+            $resourceActionGrantUserReadShareable->getIdentifier(),
+            $resourceActionGrantItemShared->getShareOf()->getIdentifier()
+        );
+    }
+
     public function testGetResourceActionGrantItemOfOtherHolderAsOwner(): void
     {
         $resource = $this->addResourceToTestDB(
@@ -306,6 +344,72 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
                         []
                     );
             }));
+    }
+
+    public function testGetSharedResourceActionGrantCollectionAsParentGrantHolder(): void
+    {
+        $resource = $this->addResourceToTestDB(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_RESOURCE_GROUP_IDENTIFIER,
+            ResourceType::RESOURCE);
+        $resourceActionGrantUserReadShareable = $this->addResourceActionGrantToTestDB(
+            $resource,
+            action: TestResources::READ_ACTION,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER,
+            shareable: true);
+        $resourceActionGrantUserReadShared = $this->addResourceActionGrantToTestDB(
+            $resource,
+            action: TestResources::READ_ACTION,
+            userIdentifier: self::ANOTHER_USER_IDENTIFIER,
+            shareOf: $resourceActionGrantUserReadShareable);
+
+        $resourceActionGrantOtherUserRead = $this->addResourceActionGrantToTestDB(
+            $resource,
+            action: TestResources::READ_ACTION,
+            userIdentifier: self::ANOTHER_USER_IDENTIFIER);
+
+        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection();
+
+        $this->assertCount(2, $resourceActionGrantCollection);
+        $this->assertContainsResource($resourceActionGrantUserReadShareable, $resourceActionGrantCollection);
+        $this->assertContainsResource($resourceActionGrantUserReadShared, $resourceActionGrantCollection);
+        $this->assertFalse($this->containsResource($resourceActionGrantCollection, $resourceActionGrantOtherUserRead), 'resource array does contain given resource');
+
+        $matchItemShareable = $this->selectWhere($resourceActionGrantCollection,
+            function (ResourceActionGrant $resourceActionGrant) use ($resourceActionGrantUserReadShareable) {
+                return $resourceActionGrant->getIdentifier() === $resourceActionGrantUserReadShareable->getIdentifier();
+            });
+        $this->assertCount(1, $matchItemShareable);
+        $resourceActionGrantItemShareable = $matchItemShareable[0];
+        $this->assertEquals($resourceActionGrantUserReadShareable->getIdentifier(), $resourceActionGrantItemShareable->getIdentifier());
+        $this->assertEquals($resourceActionGrantUserReadShareable->getResourceClass(), $resourceActionGrantItemShareable->getResourceClass());
+        $this->assertEquals($resourceActionGrantUserReadShareable->getResourceIdentifier(), $resourceActionGrantItemShareable->getResourceIdentifier());
+        $this->assertEquals($resourceActionGrantUserReadShareable->getAction(), $resourceActionGrantItemShareable->getAction());
+        $this->assertEquals($resourceActionGrantUserReadShareable->getUserIdentifier(), $resourceActionGrantItemShareable->getUserIdentifier());
+        $this->assertIsPermutationOf(
+            ['share'],
+            $resourceActionGrantItemShareable->getGrantedActions()
+        );
+
+        $matchItemShared = $this->selectWhere($resourceActionGrantCollection,
+            function (ResourceActionGrant $resourceActionGrant) use ($resourceActionGrantUserReadShared) {
+                return $resourceActionGrant->getIdentifier() === $resourceActionGrantUserReadShared->getIdentifier();
+            });
+        $this->assertCount(1, $matchItemShared);
+        $resourceActionGrantItemShared = $matchItemShared[0];
+        $this->assertEquals($resourceActionGrantUserReadShared->getIdentifier(), $resourceActionGrantItemShared->getIdentifier());
+        $this->assertEquals($resourceActionGrantUserReadShared->getResourceClass(), $resourceActionGrantItemShared->getResourceClass());
+        $this->assertEquals($resourceActionGrantUserReadShared->getResourceIdentifier(), $resourceActionGrantItemShared->getResourceIdentifier());
+        $this->assertEquals($resourceActionGrantUserReadShared->getAction(), $resourceActionGrantItemShared->getAction());
+        $this->assertEquals($resourceActionGrantUserReadShared->getUserIdentifier(), $resourceActionGrantItemShared->getUserIdentifier());
+        $this->assertSame(
+            $resourceActionGrantUserReadShareable->getIdentifier(),
+            $resourceActionGrantItemShared->getShareOf()->getIdentifier()
+        );
+        $this->assertIsPermutationOf(
+            ['delete'],
+            $resourceActionGrantItemShared->getGrantedActions()
+        );
     }
 
     public function testGetResourceActionGrantCollectionWithFilters(): void

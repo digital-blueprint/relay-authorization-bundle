@@ -1150,7 +1150,9 @@ class AuthorizationService extends AbstractAuthorizationService implements Logge
                 $resourceActionGrant->getResourceClass(),
                 $resourceActionGrant->getResourceIdentifier(),
                 $resourceActionGrant->getResourceType()
-            );
+            )
+            || ($resourceActionGrant->getShareOf() !== null
+                && $this->doesCurrentUserHold($resourceActionGrant->getShareOf()));
     }
 
     private function isCurrentUserOwnerOfAuthorizationResource(

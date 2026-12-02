@@ -1387,9 +1387,9 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
                 SELECT r.*,
                        r.identifier as original_resource_identifier
                 FROM resources r
-                
+
                 UNION
-                
+
                 SELECT r.*,
                        rgm.group_authorization_resource_identifier as original_resource_identifier
                 FROM resources r
@@ -1425,7 +1425,7 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
 
         switch ($get) {
             case self::GET_GRANTED_ACTIONS:
-                $sql .= ",            
+                $sql .= ",
                     resource_ids_page as (
                         SELECT resource_identifier,
                                original_resource_identifier
@@ -1439,7 +1439,7 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
                     FROM grants_with_resource_ids rag_rid
                     JOIN resource_ids_page rid_page
                     ON rag_rid.resource_identifier = rid_page.resource_identifier
-                    GROUP BY rag_rid.resource_identifier, 
+                    GROUP BY rag_rid.resource_identifier,
                              action_identifier
                     ORDER BY rag_rid.resource_identifier
                 ";
@@ -1458,12 +1458,17 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
                         WHERE action_action = 'own'
                     )
                     SELECT grants_rid.*,
-                           rids_owner.resource_identifier AS owned_resource_identifier 
+                           rids_owner.resource_identifier AS owned_resource_identifier
                     FROM grants_with_resource_ids grants_rid
                     LEFT JOIN resource_ids_where_owner rids_owner
                     ON grants_rid.resource_identifier = rids_owner.resource_identifier
                     WHERE $grantHolderCriteria
                     OR rids_owner.resource_identifier IS NOT NULL
+                    OR EXISTS (
+                        SELECT 1
+                        FROM grants_where_grant_holder parent_grant
+                        WHERE parent_grant.identifier = grants_rid.share_of_identifier
+                    )
                     GROUP BY identifier,
                              grants_rid.resource_identifier
                     ORDER BY grants_rid.resource_identifier
@@ -1473,9 +1478,9 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
 
             case self::GET_RESOURCE_ACTION_GRANTS:
                 $sql .= "
-                    SELECT * 
+                    SELECT *
                     FROM grants_with_resource_ids
-                    GROUP BY identifier, 
+                    GROUP BY identifier,
                              resource_identifier
                     ORDER BY resource_identifier
                     $limitAndOffsetStatement
@@ -1769,7 +1774,7 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         }
 
         return "(
-            $resourceClassCriteria 
+            $resourceClassCriteria
             AND $resourceIdentifierCriteria
             AND $resourceTypeCriteria
             AND $excludeCollectionResourceIdentifierCriteria
