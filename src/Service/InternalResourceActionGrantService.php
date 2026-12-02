@@ -1183,9 +1183,9 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
             if (false === in_array(
                 AuthorizationService::OWN_ACTION, $currentGrantedActionsEntity->getActions(), true)) {
                 if (AuthorizationService::OWN_ACTION === $action) {
+                    $actionType = AvailableResourceClassAction::getActionTypeForResourceIdentifier($currentResourceIdentifier);
                     $currentGrantedActionsEntity->setActions(
-                        $this->getAvailableActionsCached($currentResourceClass)[AvailableResourceClassAction::getActionTypeForResourceIdentifier(
-                            $currentResourceIdentifier)] ?? []
+                        $this->getAvailableActionsCached($currentResourceClass)[$actionType] ?? []
                     );
                 } else {
                     $currentGrantedActionsEntity->addAction($action);

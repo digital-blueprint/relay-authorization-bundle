@@ -9,7 +9,6 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\OpenApi\Model\Operation;
 use ApiPlatform\OpenApi\Model\Parameter;
-use Dbp\Relay\AuthorizationBundle\Authorization\AuthorizationService;
 use Dbp\Relay\AuthorizationBundle\Enums\ResourceType;
 use Dbp\Relay\AuthorizationBundle\Rest\GrantedActionsProvider;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -123,12 +122,6 @@ class GrantedActions
     #[Ignore]
     public function addAction(string $action): void
     {
-        if ([AuthorizationService::OWN_ACTION] !== $this->actions) {
-            if (AuthorizationService::OWN_ACTION === $action) {
-                $this->actions = [AuthorizationService::OWN_ACTION];
-            } else {
-                $this->actions[] = $action;
-            }
-        }
+        $this->actions[] = $action;
     }
 }
