@@ -43,6 +43,14 @@ class ResourceActionGrantService
     {
     }
 
+    /**
+     * Clears all caches. For testing purposes only.
+     */
+    public function reset(): void
+    {
+        $this->authorizationService->reset();
+    }
+
     public function getEntityManager(): EntityManagerInterface
     {
         return $this->authorizationService->getEntityManager();

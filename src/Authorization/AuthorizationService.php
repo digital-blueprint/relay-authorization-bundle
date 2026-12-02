@@ -245,10 +245,11 @@ class AuthorizationService extends AbstractAuthorizationService implements Logge
     }
 
     /**
-     * For testing purposes.
+     * Clears all caches. For testing purposes only.
      */
     public function reset(): void
     {
+        $this->internalResourceActionGrantService->reset();
     }
 
     /**
