@@ -1010,11 +1010,6 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
             }
         }
 
-        if ($this->debug) {
-            dump($get, $ownedDynamicResourceGroupMemberIdentifiers);
-            // dump($resolvingDynamicResourceGroupRequestedEvent->getResourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap());
-        }
-
         $this->resolveDynamicResourceGroups(
             $resolvingDynamicResourceGroupRequestedEvent,
             $resourceIdentifier,
