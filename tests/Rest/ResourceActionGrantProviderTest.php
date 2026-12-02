@@ -169,9 +169,7 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
     public function testGetResourceActionGrantCollection(): void
     {
         $resourceActionGrant = $this->addResourceAndOwnerGrantToTestDB();
-        $this->authorizationService->setDebug(true);
         $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection();
-        $this->authorizationService->setDebug(false);
 
         $this->assertCount(1, $resourceActionGrantCollection);
         $resourceActionGrantItem = $resourceActionGrantCollection[0];

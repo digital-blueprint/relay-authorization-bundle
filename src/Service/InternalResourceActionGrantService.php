@@ -349,6 +349,10 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
     public function setDebug(bool $debug): void
     {
         $this->debug = $debug;
+
+        if ($this->debug) { // appease linter
+            assert($this->logger !== null);
+        }
     }
 
     /**
