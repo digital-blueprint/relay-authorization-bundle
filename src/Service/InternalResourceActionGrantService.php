@@ -1223,10 +1223,10 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
                         );
                         if ($grantedActionsEntity = $grantedActionsCollection[$compoundResolvedResourceKey] ?? null) {
                             $grantedActionsEntity->setActions(
-                                array_unique(array_merge(
+                                array_values(array_unique(array_merge(
                                     $grantedActionsEntity->getActions(),
                                     $grantedActionsForDynamicResourceGroup->getActions()
-                                ))
+                                )))
                             );
                         } else {
                             $inheritedGrantedActions = clone $grantedActionsForDynamicResourceGroup;
