@@ -21,6 +21,7 @@ use Dbp\Relay\AuthorizationBundle\Enums\ResourceType;
 use Dbp\Relay\AuthorizationBundle\Event\ResolvingDynamicResourceGroupRequestedEvent;
 use Dbp\Relay\AuthorizationBundle\Event\ResourceActionGrantAddedEvent;
 use Dbp\Relay\AuthorizationBundle\Helper\AuthorizationUuidBinaryType;
+use Dbp\Relay\AuthorizationBundle\Helper\Tools;
 use Dbp\Relay\AuthorizationBundle\Helper\UuidUtils;
 use Dbp\Relay\CoreBundle\Exception\ApiError;
 use Doctrine\DBAL\ArrayParameterType;
@@ -1107,13 +1108,6 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         ?int $maxNumResults = self::MAX_NUM_RESULTS_DEFAULT,
         array $options = []
     ): array {
-        $whereActionIn = null;
-        if ($whereIsGrantedAction !== null) {
-            $whereActionIn = $whereIsGrantedAction === AuthorizationService::OWN_ACTION ?
-                [AuthorizationService::OWN_ACTION] :
-                [$whereIsGrantedAction, AuthorizationService::OWN_ACTION];
-        }
-
         /** @var GrantedActions[] $grantedActionsCollection */
         $grantedActionsCollection = [];
         $currentGrantedActionsEntity = null;
@@ -1132,12 +1126,11 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
             $resourceClass,
             $resourceIdentifier,
             resourceType: $resourceType,
-            whereActionIn: $whereActionIn,
             userIdentifier: $userIdentifier,
             groupIdentifiers: $groupIdentifiers,
             dynamicUserGroupIdentifiers: $dynamicUserGroupIdentifiers,
-            firstResultIndex: $firstResultIndex,
-            maxNumResults: $maxNumResults,
+            firstResultIndex: 0,
+            maxNumResults: null,
             options: $options) as $row) {
             $currentResourceClass = $row['resource_resource_class'];
             $currentResourceIdentifier = $row['resource_resource_identifier'];
@@ -1247,6 +1240,18 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
                 }
             );
         }
+
+        $grantedActionsCollection =
+            Tools::getFilteredPage(
+                $grantedActionsCollection,
+                null !== $whereIsGrantedAction ?
+                    function (GrantedActions $grantedActions) use ($whereIsGrantedAction): bool {
+                        return in_array(AuthorizationService::OWN_ACTION, $grantedActions->getActions(), true)
+                            || in_array($whereIsGrantedAction, $grantedActions->getActions(), true);
+                    } : null,
+                $firstResultIndex,
+                $maxNumResults
+            );
 
         return array_values($grantedActionsCollection);
     }
@@ -1425,24 +1430,13 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
 
         switch ($get) {
             case self::GET_GRANTED_ACTIONS:
-                $sql .= ",
-                    resource_ids_page as (
-                        SELECT resource_identifier,
-                               original_resource_identifier
-                        FROM grants_with_resource_ids
-                        WHERE $actionCriteria
-                        GROUP BY resource_identifier
-                        ORDER BY resource_identifier
-                        $limitAndOffsetStatement
-                    )
-                    SELECT rag_rid.*
-                    FROM grants_with_resource_ids rag_rid
-                    JOIN resource_ids_page rid_page
-                    ON rag_rid.resource_identifier = rid_page.resource_identifier
-                    GROUP BY rag_rid.resource_identifier,
+                $sql .= '
+                    SELECT *
+                    FROM grants_with_resource_ids
+                    GROUP BY resource_identifier,
                              action_identifier
-                    ORDER BY rag_rid.resource_identifier
-                ";
+                    ORDER BY resource_identifier
+                ';
                 break;
 
             case self::GET_RESOURCE_ACTION_GRANTS_CURRENT_USER_IS_AUTHORIZED_TO_READ:

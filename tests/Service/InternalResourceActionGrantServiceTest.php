@@ -1398,6 +1398,189 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
         }
     }
 
+    public function testGetGrantedActionsCollectionWithDynamicResourceGroupsAndWhereIsGranted(): void
+    {
+        $options = [
+            InternalResourceActionGrantService::RESOLVE_DYNAMIC_RESOURCE_GROUPS_OPTION => true,
+        ];
+
+        $action1 = array_keys(TestResources::TEST_RESOURCE_ITEM_ACTIONS)[0];
+        $action2 = array_keys(TestResources::TEST_RESOURCE_ITEM_ACTIONS)[1];
+        $action3 = array_keys(TestResources::TEST_RESOURCE_ITEM_ACTIONS)[2];
+        $action4 = array_keys(TestResources::TEST_RESOURCE_ITEM_ACTIONS)[3];
+        $allActionsWithOwn = array_merge(
+            array_keys(TestResources::TEST_RESOURCE_ITEM_ACTIONS),
+            [AuthorizationService::OWN_ACTION]
+        );
+
+        $singleResourceIds = [
+            'r0',
+            'r1',
+            'r2',
+        ];
+
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            $singleResourceIds[0],
+            resourceType: ResourceType::RESOURCE,
+            action: $action1,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            $singleResourceIds[1],
+            resourceType: ResourceType::RESOURCE,
+            action: $action2,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            $singleResourceIds[2],
+            resourceType: ResourceType::RESOURCE,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER,
+            roleIdentifier: AuthorizationService::OWNER_ROLE_IDENTIFIER
+        );
+
+        $this->testEntityManager->addAuthorizationResourceAndActionGrant(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER,
+            resourceType: ResourceType::DYNAMIC_RESOURCE_GROUP,
+            action: $action3,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
+
+        $this->testResolvingDynamicResourceGroupRequestedEventSubscriber->setMemberResourceIdentifiers(
+            self::TEST_RESOURCE_CLASS,
+            self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER,
+            $singleResourceIds
+        );
+
+        $assertContainsGrantedActions =
+            function (array $grantedActionsCollection, array $resourceIdsToActions) {
+                foreach ($resourceIdsToActions as $resourceId => [$actions, $resourceType]) {
+                    $this->assertContainsResourceWhere($grantedActionsCollection,
+                        function (GrantedActions $grantedActions) use ($resourceId, $resourceType, $actions) {
+                            return $grantedActions->getResourceClass() === self::TEST_RESOURCE_CLASS
+                                && $grantedActions->getResourceIdentifier() === $resourceId
+                                && $grantedActions->getResourceType() === $resourceType
+                                && $this->isPermutationOf($actions, $grantedActions->getActions());
+                        }, 'Expected resource action grant not found for resourceId: '.$resourceId.', resourceType: '.$resourceType->value
+                    );
+                }
+            };
+
+        $expectedGrantedActions = [
+            self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER => [[$action3], ResourceType::DYNAMIC_RESOURCE_GROUP],
+            'r0' => [[$action1, $action3], ResourceType::RESOURCE],
+            'r1' => [[$action2, $action3], ResourceType::RESOURCE],
+            'r2' => [$allActionsWithOwn, ResourceType::RESOURCE],
+        ];
+
+        $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: null,
+            whereIsGrantedAction: null,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER,
+            options: $options
+        );
+        $assertContainsGrantedActions($grantedActionsCollection, $expectedGrantedActions);
+
+        $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: null,
+            whereIsGrantedAction: $action1,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER,
+            options: $options
+        );
+        $assertContainsGrantedActions($grantedActionsCollection, [
+            'r0' => $expectedGrantedActions['r0'],
+            'r2' => $expectedGrantedActions['r2'],
+        ]);
+
+        $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: null,
+            whereIsGrantedAction: $action2,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER,
+            options: $options
+        );
+        $assertContainsGrantedActions($grantedActionsCollection, [
+            'r1' => $expectedGrantedActions['r1'],
+            'r2' => $expectedGrantedActions['r2'],
+        ]);
+
+        $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: null,
+            whereIsGrantedAction: $action3,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER,
+            options: $options
+        );
+        $assertContainsGrantedActions($grantedActionsCollection, $expectedGrantedActions);
+
+        $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: null,
+            whereIsGrantedAction: AuthorizationService::OWN_ACTION,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER,
+            options: $options
+        );
+        $assertContainsGrantedActions($grantedActionsCollection, [
+            'r2' => $expectedGrantedActions['r2'],
+        ]);
+
+        $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: null,
+            whereIsGrantedAction: $action4, // implicitly granted by 'own'
+            userIdentifier: self::CURRENT_USER_IDENTIFIER,
+            options: $options
+        );
+        $assertContainsGrantedActions($grantedActionsCollection, [
+            'r2' => $expectedGrantedActions['r2'],
+        ]);
+
+        $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::RESOURCE,
+            whereIsGrantedAction: $action3,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER,
+            options: $options
+        );
+        $assertContainsGrantedActions($grantedActionsCollection, [
+            'r1' => $expectedGrantedActions['r1'],
+            'r2' => $expectedGrantedActions['r2'],
+        ]);
+
+        $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: ResourceType::DYNAMIC_RESOURCE_GROUP,
+            whereIsGrantedAction: $action3,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER,
+            options: $options
+        );
+        $assertContainsGrantedActions($grantedActionsCollection, [
+            self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER => $expectedGrantedActions[self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER],
+        ]);
+
+        $this->assertEmpty($this->internalResourceActionGrantService->getGrantedActionsCollection(
+            self::TEST_RESOURCE_CLASS,
+            resourceIdentifier: null,
+            resourceType: null,
+            whereIsGrantedAction: '404',
+            userIdentifier: self::CURRENT_USER_IDENTIFIER,
+            options: $options
+        ));
+    }
+
     public function testGetGrantedActionsCollectionWithDynamicResourceGroupsMixedNotResolvingDynamicResourceGroups(): void
     {
         $options = [
