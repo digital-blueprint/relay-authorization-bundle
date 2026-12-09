@@ -858,7 +858,7 @@ class AuthorizationService extends AbstractAuthorizationService implements Logge
      * @throws ApiError
      */
     public function getResourceActionGrantsCurrentUserIsAuthorizedToRead(
-        ?string $resourceClass = null,
+        string $resourceClass,
         ?string $resourceIdentifier = null,
         ?ResourceType $resourceType = null,
         int $firstResultIndex = 0,

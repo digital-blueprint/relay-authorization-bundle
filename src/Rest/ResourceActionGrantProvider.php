@@ -30,7 +30,7 @@ class ResourceActionGrantProvider extends AbstractDataProvider
     protected function getPage(int $currentPageNumber, int $maxNumItemsPerPage, array $filters = [], array $options = []): array
     {
         return $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
-            Common::getResourceClassQueryParameter($filters),
+            Common::getResourceClassQueryParameter($filters, true),
             Common::getResourceIdentifierQueryParameter($filters),
             Common::getResourceTypeQueryParameter($filters),
             firstResultIndex: Pagination::getFirstItemIndex($currentPageNumber, $maxNumItemsPerPage),

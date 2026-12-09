@@ -855,7 +855,7 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
      * @return ResourceActionGrant[]
      */
     public function getResourceActionGrantsCurrentUserIsAuthorizedToRead(
-        ?string $resourceClass = null,
+        string $resourceClass,
         ?string $resourceIdentifier = null,
         ?ResourceType $resourceType = null,
         ?string $userIdentifier = null,

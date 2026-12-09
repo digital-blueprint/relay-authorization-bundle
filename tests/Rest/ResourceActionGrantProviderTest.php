@@ -204,10 +204,22 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
         }
     }
 
+    public function testGetResourceActionGrantCollectionErrorRequiredResourceClassMissing(): void
+    {
+        try {
+            $this->resourceActionGrantProviderTester->getCollection();
+            $this->fail('Expected exception not thrown');
+        } catch (ApiError $exception) {
+            $this->assertEquals(Response::HTTP_BAD_REQUEST, $exception->getStatusCode());
+        }
+    }
+
     public function testGetResourceActionGrantCollection(): void
     {
         $resourceActionGrant = $this->addResourceAndOwnerGrantToTestDB();
-        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection();
+        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection([
+            Common::RESOURCE_CLASS_QUERY_PARAMETER => self::TEST_RESOURCE_CLASS,
+        ]);
 
         $this->assertCount(1, $resourceActionGrantCollection);
         $resourceActionGrantItem = $resourceActionGrantCollection[0];
@@ -227,7 +239,9 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
         $resourceActionGrant = $this->addResourceAndOwnerGrantToTestDB();
         $this->addResourceAndOwnerGrantToTestDB(self::TEST_RESOURCE_CLASS, 'resourceIdentifier_2',
             'userIdentifier_2');
-        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection();
+        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection([
+            Common::RESOURCE_CLASS_QUERY_PARAMETER => self::TEST_RESOURCE_CLASS,
+        ]);
 
         $this->assertCount(1, $resourceActionGrantCollection);
         $this->assertEquals($resourceActionGrant->getIdentifier(), $resourceActionGrantCollection[0]->getIdentifier());
@@ -244,7 +258,9 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
         $resourceActionGrant3 = $this->addGrant($resourceActionGrant2->getAuthorizationResource(),
             TestResources::READ_ACTION, self::CURRENT_USER_IDENTIFIER);
 
-        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection();
+        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection([
+            Common::RESOURCE_CLASS_QUERY_PARAMETER => self::TEST_RESOURCE_CLASS,
+        ]);
 
         $this->assertCount(2, $resourceActionGrantCollection);
         $this->assertCount(1, $this->selectWhere($resourceActionGrantCollection,
@@ -278,7 +294,9 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
         $resource2Read = $this->addGrant($resource2Manage->getAuthorizationResource(),
             TestResources::READ_ACTION, self::CURRENT_USER_IDENTIFIER);
 
-        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection();
+        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection([
+            Common::RESOURCE_CLASS_QUERY_PARAMETER => self::TEST_RESOURCE_CLASS,
+        ]);
 
         $this->assertCount(3, $resourceActionGrantCollection);
         $this->assertCount(1, $this->selectWhere($resourceActionGrantCollection,
@@ -308,12 +326,14 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
 
         // test pagination
         $resourceActionGrantPage1 = $this->resourceActionGrantProviderTester->getCollection([
+            Common::RESOURCE_CLASS_QUERY_PARAMETER => self::TEST_RESOURCE_CLASS,
             'page' => 1,
             'perPage' => 2,
         ]);
         $this->assertCount(2, $resourceActionGrantPage1);
 
         $resourceActionGrantPage2 = $this->resourceActionGrantProviderTester->getCollection([
+            Common::RESOURCE_CLASS_QUERY_PARAMETER => self::TEST_RESOURCE_CLASS,
             'page' => 2,
             'perPage' => 2,
         ]);
@@ -368,7 +388,9 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
             action: TestResources::READ_ACTION,
             userIdentifier: self::ANOTHER_USER_IDENTIFIER);
 
-        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection();
+        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection([
+            Common::RESOURCE_CLASS_QUERY_PARAMETER => self::TEST_RESOURCE_CLASS,
+        ]);
 
         $this->assertCount(2, $resourceActionGrantCollection);
         $this->assertContainsResource($resourceActionGrantUserReadShareable, $resourceActionGrantCollection);
@@ -414,45 +436,50 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
 
     public function testGetResourceActionGrantCollectionWithFilters(): void
     {
-        $resource1Manage = $this->addResourceAndOwnerGrantToTestDB(
+        $resource1Own = $this->addResourceAndOwnerGrantToTestDB(
             self::TEST_RESOURCE_CLASS,
-            'resourceIdentifier');
+            'resourceIdentifier',
+            userIdentifier: self::CURRENT_USER_IDENTIFIER
+        );
         $resource1Read = $this->addGrant(
-            $resource1Manage->getAuthorizationResource(),
-            TestResources::READ_ACTION,
-            'userIdentifier_2');
+            $resource1Own->getAuthorizationResource(),
+            action: TestResources::READ_ACTION,
+            userIdentifier: self::ANOTHER_USER_IDENTIFIER);
 
-        $resource2Manage = $this->addResourceAndOwnerGrantToTestDB(
+        $resource2Own = $this->addResourceAndOwnerGrantToTestDB(
             self::TEST_RESOURCE_CLASS_2,
             'resourceIdentifier_2',
-            'userIdentifier_2');
-        $resource2Update = $this->addGrant($resource2Manage->getAuthorizationResource(),
-            TestResources::UPDATE_ACTION, self::CURRENT_USER_IDENTIFIER);
+            userIdentifier: self::ANOTHER_USER_IDENTIFIER
+        );
+        $resource2Update = $this->addGrant(
+            $resource2Own->getAuthorizationResource(),
+            action: TestResources::UPDATE_ACTION,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER);
 
         $resourceCollection = $this->addResourceAndOwnerGrantToTestDB(
             self::TEST_RESOURCE_CLASS,
             AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
-            'userIdentifier_3'
+            userIdentifier: self::ANOTHER_USER_IDENTIFIER
         );
         $resourceCollectionCreate = $this->addGrant($resourceCollection->getAuthorizationResource(),
-            TestResources::CREATE_ACTION, self::CURRENT_USER_IDENTIFIER);
-
-        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection();
-
-        $this->assertCount(4, $resourceActionGrantCollection);
-        $this->assertContainsResource($resource1Manage, $resourceActionGrantCollection);
-        $this->assertContainsResource($resource1Read, $resourceActionGrantCollection);
-        $this->assertContainsResource($resource2Update, $resourceActionGrantCollection);
-        $this->assertContainsResource($resourceCollectionCreate, $resourceActionGrantCollection);
+            TestResources::CREATE_ACTION,
+            userIdentifier: self::CURRENT_USER_IDENTIFIER);
 
         $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection([
             Common::RESOURCE_CLASS_QUERY_PARAMETER => self::TEST_RESOURCE_CLASS,
         ]);
 
         $this->assertCount(3, $resourceActionGrantCollection);
-        $this->assertContainsResource($resource1Manage, $resourceActionGrantCollection);
+        $this->assertContainsResource($resource1Own, $resourceActionGrantCollection);
         $this->assertContainsResource($resource1Read, $resourceActionGrantCollection);
         $this->assertContainsResource($resourceCollectionCreate, $resourceActionGrantCollection);
+
+        $resourceActionGrantCollection = $this->resourceActionGrantProviderTester->getCollection([
+            Common::RESOURCE_CLASS_QUERY_PARAMETER => self::TEST_RESOURCE_CLASS_2,
+        ]);
+
+        $this->assertCount(1, $resourceActionGrantCollection);
+        $this->assertContainsResource($resource2Update, $resourceActionGrantCollection);
 
         // --------------------------------------------------------------------
         // test pagination:
@@ -472,7 +499,7 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
 
         $resourceActionGrantCollection = array_merge($resourceActionGrantPage1, $resourceActionGrantPage2);
         $this->assertCount(3, $resourceActionGrantCollection);
-        $this->assertContainsResource($resource1Manage, $resourceActionGrantCollection);
+        $this->assertContainsResource($resource1Own, $resourceActionGrantCollection);
         $this->assertContainsResource($resource1Read, $resourceActionGrantCollection);
         $this->assertContainsResource($resourceCollectionCreate, $resourceActionGrantCollection);
         // --------------------------------------------------------------------
@@ -493,7 +520,7 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
             'resourceIdentifier' => 'resourceIdentifier',
         ]);
         $this->assertCount(2, $resourceActionGrantCollection);
-        $this->assertContainsResource($resource1Manage, $resourceActionGrantCollection);
+        $this->assertContainsResource($resource1Own, $resourceActionGrantCollection);
         $this->assertContainsResource($resource1Read, $resourceActionGrantCollection);
 
         // --------------------------------------------------------------------
@@ -515,7 +542,7 @@ class ResourceActionGrantProviderTest extends AbstractAuthorizationServiceTestCa
         $this->assertCount(1, $resourceActionGrantPage2);
 
         $resourceActionGrantCollection = array_merge($resourceActionGrantPage1, $resourceActionGrantPage2);
-        $this->assertContainsResource($resource1Manage, $resourceActionGrantCollection);
+        $this->assertContainsResource($resource1Own, $resourceActionGrantCollection);
         $this->assertContainsResource($resource1Read, $resourceActionGrantCollection);
         // --------------------------------------------------------------------
 
