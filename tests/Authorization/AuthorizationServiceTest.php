@@ -4597,7 +4597,7 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
 
         $this->clearCaches();
         $this->assertEmpty($this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
-            null,
+            self::TEST_RESOURCE_CLASS,
             resourceIdentifier: null,
             resourceType: null
         ));
