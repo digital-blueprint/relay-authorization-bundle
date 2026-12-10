@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Use temporary tables for dynamic resource group membership evaluation
 - Introduce ResourceActionGrant::inheritedFromGrantIdentifier to indicate which grant the current grant was inherited from (if any).
   Use a reproducible UUIDv5 identifier for inherited grants, based on the parent grant's identifier and the resource identifier
   of the inherited grant's resource.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Dbp\Relay\AuthorizationBundle\Tests\EventSubscriber;
 
-use Dbp\Relay\AuthorizationBundle\Event\ResolvingDynamicResourceGroupRequestedEvent;
+use Dbp\Relay\AuthorizationBundle\Event\GetDynamicResourceGroupMembersRequestedEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 class TestResolvingDynamicResourceGroupRequestedEventSubscriber implements EventSubscriberInterface
@@ -14,23 +14,27 @@ class TestResolvingDynamicResourceGroupRequestedEventSubscriber implements Event
     public static function getSubscribedEvents(): array
     {
         return [
-            ResolvingDynamicResourceGroupRequestedEvent::class => 'onResolvingDynamicResourceGroupRequestedEvent',
+            GetDynamicResourceGroupMembersRequestedEvent::class => 'onResolvingDynamicResourceGroupRequestedEvent',
         ];
     }
 
     public function onResolvingDynamicResourceGroupRequestedEvent(
-        ResolvingDynamicResourceGroupRequestedEvent $event
+        GetDynamicResourceGroupMembersRequestedEvent $event
     ): void {
-        foreach ($event->getRequestedResourceClasses() as $resourceClass) {
-            foreach ($event->getRequestedDynamicResourceGroupIdentifiers($resourceClass) as $dynamicResourceGroupIdentifier) {
-                $identifiers = $this->resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap[$resourceClass][$dynamicResourceGroupIdentifier] ?? null;
-                if (null !== $identifiers) {
-                    $event->setMemberResourceIdentifiers(
-                        $resourceClass,
-                        $dynamicResourceGroupIdentifier,
-                        $identifiers
-                    );
+        foreach ($this->resourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap as $resourceClassQueryFilter => $dynamicResourceGroupIdentifierToMemberResourceIdentifiers) {
+            if ($event->getResourceClassQueryFilter() !== null && $event->getResourceClassQueryFilter() !== $resourceClassQueryFilter) {
+                continue;
+            }
+            foreach ($dynamicResourceGroupIdentifierToMemberResourceIdentifiers as $dynamicResourceGroupIdentifier => $memberResourceIdentifiers) {
+                if ($event->getResourceIdentifierQueryFilter() !== null
+                    && false === in_array($event->getResourceIdentifierQueryFilter(), $memberResourceIdentifiers, true)) {
+                    $memberResourceIdentifiers = [];
                 }
+                $event->setDynamicResourceGroupMemberIdentifiers(
+                    $resourceClassQueryFilter,
+                    $dynamicResourceGroupIdentifier,
+                    $memberResourceIdentifiers
+                );
             }
         }
     }

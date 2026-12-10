@@ -46,6 +46,8 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         }
 
         parent::setUp();
+
+        $this->clearCaches();
     }
 
     protected function tearDown(): void
@@ -3807,11 +3809,13 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
                 }
             };
 
+        $this->clearCaches();
         $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
             self::TEST_RESOURCE_CLASS,
             resourceIdentifier: null,
             resourceType: null
         );
+        // dump((string) $rags[0]);
         $this->assertCount(count($dynamicResourceIds) + 1, $rags);
         $assertContainsInheritedGrants($rags, $dynamicResourceIds, $dynamicResourceGroupGrant);
         $this->assertContainsResourceWhere($rags,
@@ -4739,6 +4743,7 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         );
         // end noise
 
+        /** @var array<string, array{0: array<string>, 1: ResourceType}> $expectedResourceIdsToAttributes */
         $expectedResourceIdsToAttributes = [
             self::TEST_RESOURCE_GROUP_IDENTIFIER => [[$action1], ResourceType::RESOURCE_GROUP],
             self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER => [[$action2], ResourceType::DYNAMIC_RESOURCE_GROUP],
@@ -4753,6 +4758,10 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
             $resourceIds[7] => [[$action1], ResourceType::RESOURCE],
         ];
 
+        /**
+         * @param ResourceActionGrant[]                                   $rags
+         * @param array<string, array{0: array<string>, 1: ResourceType}> $resourceIdsToAttributes
+         */
         $assertContainsGrants =
             function (array $rags, array $resourceIdsToAttributes) {
                 foreach ($resourceIdsToAttributes as $resourceId => [$actions, $resourceType]) {
@@ -4791,6 +4800,7 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
         ));
 
         foreach ($expectedResourceIdsToAttributes as $resourceId => [$actions, $resourceType]) {
+            $this->clearCaches();
             $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
                 self::TEST_RESOURCE_CLASS,
                 resourceIdentifier: $resourceId,
@@ -4802,6 +4812,7 @@ class AuthorizationServiceTest extends AbstractAuthorizationServiceTestCase
 
         foreach ($expectedResourceIdsToAttributes as $resourceId => [$actions, $resourceType]) {
             foreach (ResourceType::cases() as $currentResourceType) {
+                $this->clearCaches();
                 $rags = $this->authorizationService->getResourceActionGrantsCurrentUserIsAuthorizedToRead(
                     self::TEST_RESOURCE_CLASS,
                     resourceIdentifier: $resourceId,

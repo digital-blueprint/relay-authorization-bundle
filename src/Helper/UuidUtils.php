@@ -31,4 +31,9 @@ class UuidUtils
             return UuidUtils::toStringUuid($binaryUuid);
         }, $binaryUuids);
     }
+
+    public static function toHexStringUuid(string $stringUuid): string
+    {
+        return "X'".str_replace('-', '', $stringUuid)."'";
+    }
 }

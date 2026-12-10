@@ -793,14 +793,18 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
     {
         $resourceIds = [
             'r0', // single resource (with direct grant)
-            'r1', // single resource + in dynamic group 1
-            'r2', // single resource + in dynamic group 1
-            'r3', // in dynamic group 1 + dynamic group 2
-            'r4', // in dynamic group 2
-            'r5', // single resource + in dynamic group 2 + static group
+            'r1', // single resource + in dynamic group 0
+            'r2', // single resource + in dynamic group 0
+            'r3', // in dynamic group 0 + dynamic group 1
+            'r4', // in dynamic group 1
+            'r5', // single resource + in dynamic group 1 + static group
             'r6', // single resource + in static group
             'r7', // in static group
         ];
+
+        $dynamicResourceGroup0Resources = array_slice($resourceIds, 1, 3);
+        $dynamicResourceGroup1Resources = array_slice($resourceIds, 3, 3);
+        $staticResourceGroupResources = array_slice($resourceIds, 5, 3);
 
         $action1 = array_keys(TestResources::TEST_RESOURCE_ITEM_ACTIONS)[0];
         $action2 = array_keys(TestResources::TEST_RESOURCE_ITEM_ACTIONS)[1];
@@ -855,7 +859,7 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
             action: $action1,
             userIdentifier: self::CURRENT_USER_IDENTIFIER
         );
-        foreach (array_slice($resourceIds, 5, 3) as $staticResourceId) {
+        foreach ($staticResourceGroupResources as $staticResourceId) {
             $this->testEntityManager->addResourceToResourceGroup(
                 self::TEST_RESOURCE_CLASS,
                 self::TEST_RESOURCE_GROUP_IDENTIFIER,
@@ -874,7 +878,7 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
         $this->testResolvingDynamicResourceGroupRequestedEventSubscriber->setMemberResourceIdentifiers(
             self::TEST_RESOURCE_CLASS,
             self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER,
-            array_slice($resourceIds, 1, 3)
+            $dynamicResourceGroup0Resources
         );
 
         // dynamic resource group 2 has two granted actions
@@ -893,7 +897,7 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
         $this->testResolvingDynamicResourceGroupRequestedEventSubscriber->setMemberResourceIdentifiers(
             self::TEST_RESOURCE_CLASS,
             self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER.'_2',
-            array_slice($resourceIds, 3, 3)
+            $dynamicResourceGroup1Resources
         );
 
         // add some noise:
@@ -925,6 +929,7 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
         );
         // end noise
 
+        /** @var array<string, array<int, mixed>> $expectedResourceIdsToAttributes */
         $expectedResourceIdsToAttributes = [
             self::TEST_RESOURCE_GROUP_IDENTIFIER => [[$action1], ResourceType::RESOURCE_GROUP],
             self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER => [[$action2], ResourceType::DYNAMIC_RESOURCE_GROUP],
@@ -985,7 +990,11 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
                 resourceType: null,
                 userIdentifier: self::CURRENT_USER_IDENTIFIER,
             );
-            $this->assertCount(count($actions), $rags);
+            $this->assertCount(count($actions),
+                $rags,
+                "Count of grants for resourceId: $resourceId does not match expected count (expected: ".
+                count($actions).', actual: '.count($rags).')'
+            );
             $assertContainsGrants($rags, [$resourceId => [$actions, $resourceType]]);
         }
 
@@ -1069,6 +1078,8 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
             resourceType: null,
             options: $options
         ));
+
+        $this->internalResourceActionGrantService->reset();
 
         $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
             self::TEST_RESOURCE_CLASS,
@@ -1330,6 +1341,7 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
         );
         // end noise
 
+        /** @var array<string, array<int, mixed>> $expectedResourceIdsToAttributes */
         $expectedResourceIdsToAttributes = [
             self::TEST_RESOURCE_GROUP_IDENTIFIER => [[$action1], ResourceType::RESOURCE_GROUP],
             self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER => [[$action2], ResourceType::DYNAMIC_RESOURCE_GROUP],
@@ -1353,11 +1365,13 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
                                 && $grantedActions->getResourceIdentifier() === $resourceId
                                 && $grantedActions->getResourceType() === $resourceType
                                 && $this->isPermutationOf($actions, $grantedActions->getActions());
-                        }
+                        },
+                        'Expected resource action grant not found for resourceId: '.$resourceId.', resourceType: '.$resourceType->value
                     );
                 }
             };
 
+        $this->internalResourceActionGrantService->reset();
         $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
             self::TEST_RESOURCE_CLASS,
             resourceIdentifier: null,
@@ -1369,6 +1383,7 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
         $assertContainsGrants($grantedActionsCollection, $expectedResourceIdsToAttributes);
 
         foreach ($expectedResourceIdsToAttributes as $resourceId => [$actions, $resourceType]) {
+            $this->internalResourceActionGrantService->reset();
             $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
                 self::TEST_RESOURCE_CLASS,
                 resourceIdentifier: $resourceId,
@@ -1382,6 +1397,7 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
 
         foreach ($expectedResourceIdsToAttributes as $resourceId => [$actions, $resourceType]) {
             foreach (ResourceType::cases() as $currentResourceType) {
+                $this->internalResourceActionGrantService->reset();
                 $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
                     self::TEST_RESOURCE_CLASS,
                     resourceIdentifier: $resourceId,
@@ -1721,6 +1737,7 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
         );
         // end noise
 
+        /** @var array<string, array<int, mixed>> $expectedResourceIdsToAttributes */
         $expectedResourceIdsToAttributes = [
             self::TEST_RESOURCE_GROUP_IDENTIFIER => [[$action1], ResourceType::RESOURCE_GROUP],
             self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER => [[$action2], ResourceType::DYNAMIC_RESOURCE_GROUP],
@@ -1767,13 +1784,8 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
                 options: $options
             );
 
-            $expectedGrantedActions = [
-                $resourceId => [$actions, $resourceType],
-                self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER => [[$action2], ResourceType::DYNAMIC_RESOURCE_GROUP],
-                self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER.'_2' => [[$action3, $action4], ResourceType::DYNAMIC_RESOURCE_GROUP],
-            ];
-            $this->assertCount(count(array_unique(array_keys($expectedGrantedActions))), $grantedActionsCollection);
-            $assertContainsGrantedActions($grantedActionsCollection, $expectedGrantedActions);
+            $this->assertCount(1, $grantedActionsCollection);
+            $assertContainsGrantedActions($grantedActionsCollection, [$resourceId => [$actions, $resourceType]]);
         }
 
         foreach ($expectedResourceIdsToAttributes as $resourceId => [$actions, $resourceType]) {
@@ -1785,22 +1797,12 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
                     userIdentifier: self::CURRENT_USER_IDENTIFIER,
                     options: $options
                 );
-                $expectCurrentResourceId = $currentResourceType === $resourceType;
-                $expectDynamicResourceGroups = ResourceType::RESOURCE === $currentResourceType;
-                $expectedCount = 0;
-                if ($expectCurrentResourceId) {
+                if ($currentResourceType === $resourceType) {
+                    $this->assertCount(1, $grantedActionsCollection);
                     $assertContainsGrantedActions($grantedActionsCollection, [$resourceId => [$actions, $resourceType]]);
-                    ++$expectedCount;
+                } else {
+                    $this->assertEmpty($grantedActionsCollection);
                 }
-                if ($expectDynamicResourceGroups) {
-                    $assertContainsGrantedActions($grantedActionsCollection, [
-                        self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER => [[$action2], ResourceType::DYNAMIC_RESOURCE_GROUP],
-                        self::TEST_DYNAMIC_RESOURCE_GROUP_IDENTIFIER.'_2' => [[$action3, $action4], ResourceType::DYNAMIC_RESOURCE_GROUP],
-                    ]);
-                    $expectedCount += 2;
-                }
-                $this->assertCount($expectedCount, $grantedActionsCollection,
-                    'Expected count mismatch for resourceId: '.$resourceId.', resourceType: '.$currentResourceType->value);
             }
         }
     }
