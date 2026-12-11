@@ -73,7 +73,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $assert($grantedActionsCollection);
 
         $grantedActionsCollection = $this->grantedActionsProviderTester->getCollection(
@@ -82,7 +82,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
                 Common::RESOURCE_TYPE_QUERY_PARAMETER => ResourceType::RESOURCE->value,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $assert($grantedActionsCollection);
 
         $grantedActionsCollection = $this->grantedActionsProviderTester->getCollection(
@@ -91,7 +91,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
                 Common::RESOURCE_TYPE_QUERY_PARAMETER => ResourceType::RESOURCE_GROUP->value,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertEmpty($grantedActionsCollection);
 
         // --------------------------------------------------------------------------
@@ -101,7 +101,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(1, $grantedActionsCollection);
         $grantedActions = reset($grantedActionsCollection);
         assert($grantedActions instanceof GrantedActions);
@@ -120,7 +120,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(1, $grantedActionsCollection);
         $grantedActions = reset($grantedActionsCollection);
         assert($grantedActions instanceof GrantedActions);
@@ -137,7 +137,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
 
         // --------------------------------------------------------------------------
@@ -147,7 +147,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
     }
 
@@ -196,7 +196,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(1, $grantedActionsCollection);
         $grantedActions = reset($grantedActionsCollection);
         assert($grantedActions instanceof GrantedActions);
@@ -214,7 +214,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_GROUP_IDENTIFIER,
                 Common::RESOURCE_TYPE_QUERY_PARAMETER => ResourceType::RESOURCE_GROUP->value,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertEmpty($grantedActionsCollection);
 
         // --------------------------------------------------------------------------
@@ -225,7 +225,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(1, $grantedActionsCollection);
         $grantedActions = reset($grantedActionsCollection);
         assert($grantedActions instanceof GrantedActions);
@@ -242,7 +242,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
                 Common::RESOURCE_TYPE_QUERY_PARAMETER => ResourceType::RESOURCE_GROUP->value,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
 
         $grantedActionsCollection = $this->grantedActionsProviderTester->getCollection(
@@ -251,7 +251,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_GROUP_IDENTIFIER,
                 Common::RESOURCE_TYPE_QUERY_PARAMETER => ResourceType::RESOURCE_GROUP->value,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(1, $grantedActionsCollection);
         $grantedActions = reset($grantedActionsCollection);
         assert($grantedActions instanceof GrantedActions);
@@ -268,7 +268,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_GROUP_IDENTIFIER,
                 Common::RESOURCE_TYPE_QUERY_PARAMETER => ResourceType::RESOURCE->value,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
 
         // --------------------------------------------------------------------------
@@ -279,7 +279,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(1, $grantedActionsCollection);
         $grantedActions = reset($grantedActionsCollection);
         assert($grantedActions instanceof GrantedActions);
@@ -296,7 +296,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_GROUP_IDENTIFIER,
                 Common::RESOURCE_TYPE_QUERY_PARAMETER => ResourceType::RESOURCE_GROUP->value,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
 
         // --------------------------------------------------------------------------
@@ -306,7 +306,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
 
         $grantedActionsCollection = $this->grantedActionsProviderTester->getCollection(
@@ -315,7 +315,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
                 Common::RESOURCE_TYPE_QUERY_PARAMETER => ResourceType::RESOURCE_GROUP->value,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
 
         // --------------------------------------------------------------------------
@@ -325,7 +325,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
 
         $grantedActionsCollection = $this->grantedActionsProviderTester->getCollection(
@@ -334,7 +334,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => self::TEST_RESOURCE_IDENTIFIER,
                 Common::RESOURCE_TYPE_QUERY_PARAMETER => ResourceType::RESOURCE_GROUP->value,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
     }
 
@@ -374,7 +374,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
                 Common::EXCLUDE_COLLECTION_RESOURCES_QUERY_PARAMETER => false,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(1, $grantedActionsCollection);
         $grantedActions = reset($grantedActionsCollection);
         assert($grantedActions instanceof GrantedActions);
@@ -394,7 +394,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
 
         // exclude collection resources (explicit):
@@ -404,7 +404,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
                 Common::EXCLUDE_COLLECTION_RESOURCES_QUERY_PARAMETER => true,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
 
         $this->login(self::ANOTHER_USER_IDENTIFIER);
@@ -414,7 +414,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
                 Common::EXCLUDE_COLLECTION_RESOURCES_QUERY_PARAMETER => false,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(1, $grantedActionsCollection);
         $grantedActions = reset($grantedActionsCollection);
         assert($grantedActions instanceof GrantedActions);
@@ -433,7 +433,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
                 Common::EXCLUDE_COLLECTION_RESOURCES_QUERY_PARAMETER => false,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(1, $grantedActionsCollection);
         $grantedActions = reset($grantedActionsCollection);
         assert($grantedActions instanceof GrantedActions);
@@ -452,7 +452,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
                 Common::EXCLUDE_COLLECTION_RESOURCES_QUERY_PARAMETER => false,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(1, $grantedActionsCollection);
         $grantedActions = reset($grantedActionsCollection);
         assert($grantedActions instanceof GrantedActions);
@@ -473,7 +473,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
 
         // --------------------------------------------------------------------------
@@ -483,7 +483,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
                 Common::RESOURCE_IDENTIFIER_QUERY_PARAMETER => AuthorizationService::COLLECTION_RESOURCE_IDENTIFIER,
             ]);
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(0, $grantedActionsCollection);
     }
 
@@ -548,7 +548,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::EXCLUDE_COLLECTION_RESOURCES_QUERY_PARAMETER => false,
             ]
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(4, $grantedActionsCollection);
         $grantedActions = $this->selectWhere($grantedActionsCollection,
             function (GrantedActions $grantedActions) {
@@ -611,7 +611,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
             ]
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(3, $grantedActionsCollection);
         $grantedActions = $this->selectWhere($grantedActionsCollection,
             function (GrantedActions $grantedActions) {
@@ -661,7 +661,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::EXCLUDE_COLLECTION_RESOURCES_QUERY_PARAMETER => true,
             ]
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(3, $grantedActionsCollection);
 
         $grantedActions = $this->selectWhere($grantedActionsCollection,
@@ -713,7 +713,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::WHERE_IS_GRANTED_ACTION_QUERY_PARAMETER => AuthorizationService::OWN_ACTION,
             ]
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(2, $grantedActionsCollection);
         $grantedActions = $this->selectWhere($grantedActionsCollection,
             function (GrantedActions $grantedActions) {
@@ -750,7 +750,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::WHERE_IS_GRANTED_ACTION_QUERY_PARAMETER => AuthorizationService::OWN_ACTION,
             ]
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(1, $grantedActionsCollection);
         $grantedActions = $this->selectWhere($grantedActionsCollection,
             function (GrantedActions $grantedActions) {
@@ -776,7 +776,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::WHERE_IS_GRANTED_ACTION_QUERY_PARAMETER => TestResources::DELETE_ACTION,
             ]
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(2, $grantedActionsCollection);
         $grantedActions = $this->selectWhere($grantedActionsCollection,
             function (GrantedActions $grantedActions) {
@@ -813,7 +813,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::EXCLUDE_COLLECTION_RESOURCES_QUERY_PARAMETER => false,
             ]
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(4, $grantedActionsCollection);
 
         $grantedActions = $this->selectWhere($grantedActionsCollection,
@@ -871,7 +871,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
             ]
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(2, $grantedActionsCollection);
         $grantedActions = $this->selectWhere($grantedActionsCollection,
             function (GrantedActions $grantedActions) {
@@ -906,7 +906,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
             ]
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertEmpty($grantedActionsCollection);
 
         // --------------------------------------------------------------------------
@@ -916,7 +916,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Common::RESOURCE_CLASS_QUERY_PARAMETER => TestResources::TEST_RESOURCE_CLASS,
             ]
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertEmpty($grantedActionsCollection);
     }
 
@@ -982,7 +982,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Pagination::MAX_NUM_ITEMS_PER_PAGE_PARAMETER_NAME => 3,
             ],
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(3, $grantedActionsPage1);
         $grantedActionsPage2 = $this->grantedActionsProviderTester->getCollection(
             filters: [
@@ -992,7 +992,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Pagination::MAX_NUM_ITEMS_PER_PAGE_PARAMETER_NAME => 3,
             ],
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertCount(1, $grantedActionsPage2);
         $grantedActionsCollection = array_merge($grantedActionsPage1, $grantedActionsPage2);
 
@@ -1060,7 +1060,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Pagination::MAX_NUM_ITEMS_PER_PAGE_PARAMETER_NAME => 3,
             ],
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertEmpty($grantedActionsCollection);
 
         // --------------------------------------------------------------------------
@@ -1072,7 +1072,7 @@ class GrantedActionsProviderTest extends AbstractAuthorizationServiceTestCase
                 Pagination::MAX_NUM_ITEMS_PER_PAGE_PARAMETER_NAME => 3,
             ],
         );
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $this->assertEmpty($grantedActionsCollection);
     }
 }

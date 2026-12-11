@@ -1371,7 +1371,7 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
                 }
             };
 
-        $this->internalResourceActionGrantService->reset();
+        $this->clearCaches();
         $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
             self::TEST_RESOURCE_CLASS,
             resourceIdentifier: null,
@@ -1383,7 +1383,7 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
         $assertContainsGrants($grantedActionsCollection, $expectedResourceIdsToAttributes);
 
         foreach ($expectedResourceIdsToAttributes as $resourceId => [$actions, $resourceType]) {
-            $this->internalResourceActionGrantService->reset();
+            $this->clearCaches();
             $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
                 self::TEST_RESOURCE_CLASS,
                 resourceIdentifier: $resourceId,
@@ -1397,7 +1397,7 @@ class InternalResourceActionGrantServiceTest extends AbstractInternalResourceAct
 
         foreach ($expectedResourceIdsToAttributes as $resourceId => [$actions, $resourceType]) {
             foreach (ResourceType::cases() as $currentResourceType) {
-                $this->internalResourceActionGrantService->reset();
+                $this->clearCaches();
                 $grantedActionsCollection = $this->internalResourceActionGrantService->getGrantedActionsCollection(
                     self::TEST_RESOURCE_CLASS,
                     resourceIdentifier: $resourceId,
