@@ -16,6 +16,8 @@ use Dbp\Relay\AuthorizationBundle\Enums\ResourceType;
 use Dbp\Relay\AuthorizationBundle\Helper\AuthorizationUuidBinaryType;
 use Dbp\Relay\AuthorizationBundle\Service\InternalResourceActionGrantService;
 use Dbp\Relay\CoreBundle\TestUtils\TestEntityManager as CoreTestEntityManager;
+use Doctrine\DBAL\Exception;
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\ORM\Query\Expr\Join;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -26,10 +28,23 @@ class TestEntityManager extends CoreTestEntityManager
     public const DEFAULT_RESOURCE_CLASS = 'resourceClass';
     public const DEFAULT_RESOURCE_IDENTIFIER = 'resourceIdentifier';
 
+    /**
+     * @throws Exception
+     */
     public function __construct(ContainerInterface $container)
     {
         assert($container instanceof Container);
         parent::__construct($container, DbpRelayAuthorizationExtension::AUTHORIZATION_ENTITY_MANAGER_ID);
+
+        $connection = $this->entityManager->getConnection();
+        if ($connection->getDatabasePlatform() instanceof SQLitePlatform) {
+            /** @phpstan-ignore-next-line */
+            $this->entityManager->getConnection()->getNativeConnection()->sqliteCreateFunction('MD5',
+                function (?string $string) {
+                    return null !== $string ? md5($string) : null;
+                }
+            );
+        }
     }
 
     public function addResourceActionGrant(AuthorizationResource $resource, ?string $action = null,

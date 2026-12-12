@@ -1067,9 +1067,16 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         ?int $maxNumResults = self::MAX_NUM_RESULTS_DEFAULT,
         array $options = []): array
     {
-        if ($options[self::RESOLVE_DYNAMIC_RESOURCE_GROUPS_OPTION] ?? true) {
-            $options[self::RESOLVE_DYNAMIC_RESOURCE_GROUPS_OPTION] =
-                $this->ensureTemporaryTableForDynamicResourceGroupMembers(
+        // using the dynamic resource group members table is required if
+        // - resolving dynamic resource groups is requested (default true)
+        // - and dynamic resource groups for the given resourceClass filter are found in the database (at least one with a member resource)
+        // - the resourceType filter includes ResourceType::RESOURCE
+        $useDynamicResourceGroupMembersTable = false;
+        if (($options[self::RESOLVE_DYNAMIC_RESOURCE_GROUPS_OPTION] ?? true)
+            && in_array($resourceType, [null, ResourceType::RESOURCE], true)
+        ) {
+            $useDynamicResourceGroupMembersTable =
+                $this->ensureTableForDynamicResourceGroupMembers(
                     $resourceClass,
                     $resourceIdentifier,
                     $resourceType
@@ -1087,7 +1094,9 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
             dynamicUserGroupIdentifiers: $dynamicUserGroupIdentifiers,
             firstResultIndex: $firstResultIndex,
             maxNumResults: $maxNumResults,
-            options: $options);
+            excludeCollectionResources: $options[self::EXCLUDE_COLLECTION_RESOURCE_OPTION] ?? false,
+            useDynamicResourceGroupMembersTable: $useDynamicResourceGroupMembersTable
+        );
 
         try {
             return $this->entityManager->getConnection()->executeQuery(
@@ -1116,25 +1125,22 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         ?array $dynamicUserGroupIdentifiers = null,
         int $firstResultIndex = 0,
         ?int $maxNumResults = self::MAX_NUM_RESULTS_DEFAULT,
-        array $options = []
+        bool $excludeCollectionResources = false,
+        bool $useDynamicResourceGroupMembersTable = false
     ): array {
         $COLLECTION_RESOURCE_IDENTIFIER = self::COLLECTION_RESOURCE_IDENTIFIER;
         $RESOURCE_TYPE_RESOURCE = ResourceType::RESOURCE->value;
-
-        $excludeCollectionResources = $options[self::EXCLUDE_COLLECTION_RESOURCE_OPTION] ?? false;
-        $useTemporaryTableForDynamicResourceGroupMembers = $options[self::RESOLVE_DYNAMIC_RESOURCE_GROUPS_OPTION] ?? false;
 
         $parameterValues = [];
         $parameterTypes = [];
 
         $authorizationResourceCriteria = $this->getAuthorizationResourceCriteria(
-            'ar',
+            null,
             $resourceClass,
             $resourceIdentifier,
             $resourceType,
             $parameterValues,
-            $excludeCollectionResources,
-            $useTemporaryTableForDynamicResourceGroupMembers
+            $excludeCollectionResources
         );
 
         $grantHolderCriteria = $this->getGrantHolderCriteria(
@@ -1183,22 +1189,33 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
                 throw new \RuntimeException('Invalid get parameter');
         }
 
-        if ($useTemporaryTableForDynamicResourceGroupMembers) {
+        if ($useDynamicResourceGroupMembersTable) {
+            // We left join it with the resources table on resource class, identifier and ResourceType::RESOURCE
+            // (NOTE: member resources are never groups) to get the identifier for member resources
+            // that are also defined in the authorization resource table.
+            // If they are not defined, we create a temporary identifier based on
+            // their resource class and identifier (resource type is always ResourceType::RESOURCE).
+            // NOTE: We need this identifier for later grouping and ordering by resource.
+            $dynamicResourceGroupMemberResourceCriteria = $this->getAuthorizationResourceCriteria(
+                'drgm',
+                $resourceClass,
+                $resourceIdentifier,
+                parameterValues: $parameterValues,
+                excludeCollectionResources: $excludeCollectionResources
+            );
             $unionDynamicResourceGroupMembersStatement = "
                 UNION
-                SELECT COALESCE(r.identifier, ar.identifier) as identifier,
-                       COALESCE(r.resource_class, ar.resource_class) as resource_class,
-                       COALESCE(r.resource_identifier, ar.resource_identifier) as resource_identifier,
-                       COALESCE(r.resource_type, ar.resource_type) as resource_type,
+                SELECT COALESCE(r.identifier, UNHEX(MD5(CONCAT(drgm.resource_class, '.', drgm.resource_identifier)))) as identifier,
+                       COALESCE(r.resource_class, drgm.resource_class) as resource_class,
+                       COALESCE(r.resource_identifier, drgm.resource_identifier) as resource_identifier,
+                       $RESOURCE_TYPE_RESOURCE as resource_type,
                        drgm.group_authorization_resource_identifier as original_resource_identifier
-                FROM authorization_resources_from_dynamic_resource_groups ar
+                FROM dynamic_resource_group_members drgm
                 LEFT JOIN resources r
-                    ON r.resource_class = ar.resource_class
-                        AND r.resource_identifier = ar.resource_identifier
-                        AND r.resource_type = $RESOURCE_TYPE_RESOURCE
-                INNER JOIN dynamic_resource_group_members drgm
-                    ON ar.identifier = drgm.member_authorization_resource_identifier
-                WHERE $authorizationResourceCriteria
+                    ON r.resource_class = drgm.resource_class
+                    AND r.resource_identifier = drgm.resource_identifier
+                    AND r.resource_type = $RESOURCE_TYPE_RESOURCE
+                WHERE $dynamicResourceGroupMemberResourceCriteria
             ";
         } else {
             $unionDynamicResourceGroupMembersStatement = '';
@@ -1208,7 +1225,7 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
             -- resources matching criteria
             WITH resources AS (
                 SELECT *
-                FROM authorization_resources ar
+                FROM authorization_resources
                 WHERE $authorizationResourceCriteria
             ),
             -- resources matching criteria jointed with resource groups they are member of
@@ -1545,8 +1562,7 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         ?string $resourceIdentifier = null,
         ?ResourceType $resourceType = null,
         array &$parameterValues = [],
-        bool $excludeCollectionResources = false,
-        bool $useTemporaryTableForDynamicResourceGroupMembers = false
+        bool $excludeCollectionResources = false
     ): string {
         $resourceClassCriteria = 'true';
         if (null !== $resourceClass) {
@@ -1759,7 +1775,7 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         return $availableActions;
     }
 
-    private function ensureTemporaryTableForDynamicResourceGroupMembers(
+    private function ensureTableForDynamicResourceGroupMembers(
         ?string $resourceClass,
         ?string $resourceIdentifier,
         ?ResourceType $resourceType
@@ -1809,14 +1825,10 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
         $this->resolvingDynamicResourceGroupsRequestCache = $getDynamicResourceGroupMembersRequestedEvent
             ->getResourceClassesToResourceGroupIdentifiersToMemberResourceIdentifiersMap();
 
-        $insertIntoAuthorizationResourcesStatement = '
-                        INSERT INTO authorization_resources_from_dynamic_resource_groups (identifier, resource_class, resource_identifier, resource_type)
-                        VALUES 
-                    ';
         $insertIntoMembersTableStatement = '
-                        INSERT INTO dynamic_resource_group_members (group_authorization_resource_identifier, member_authorization_resource_identifier)
-                        VALUES
-                    ';
+            INSERT INTO dynamic_resource_group_members (group_authorization_resource_identifier, resource_class, resource_identifier)
+            VALUES
+        ';
         $areTemporaryTablesRequired = false;
 
         foreach ($this->resolvingDynamicResourceGroupsRequestCache as $currentResourceClass => $resourceGroupIdentifiersToMemberResourceIdentifiersMap) {
@@ -1830,31 +1842,21 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
                         "'$dynamicResourceGroupIdentifier') was not resolved by any event subscriber");
                 }
                 foreach ($memberResourceIdentifiers as $memberResourceIdentifier) {
-                    if (false === isset($resourceIdentifierToUuidAndDynamicResourceGroups[$memberResourceIdentifier])) {
-                        $resourceIdentifierToUuidAndDynamicResourceGroups[$memberResourceIdentifier] = [
-                            Uuid::v7()->toString(),
-                            [$dynamicResourceGroupIdentifier],
-                        ];
-                    } else {
-                        $resourceIdentifierToUuidAndDynamicResourceGroups[$memberResourceIdentifier][1][] = $dynamicResourceGroupIdentifier;
-                    }
+                    $resourceIdentifierToUuidAndDynamicResourceGroups[$memberResourceIdentifier][] =
+                        $dynamicResourceGroupIdentifier;
                 }
             }
 
             if ([] !== $resourceIdentifierToUuidAndDynamicResourceGroups) {
                 $areTemporaryTablesRequired = true;
 
-                foreach ($resourceIdentifierToUuidAndDynamicResourceGroups as $memberResourceIdentifier => [$memberResourceUuid, $dynamicResourceGroupIdentifiers]) {
-                    $memberResourceUuidHex =
-                        UuidUtils::toHexStringUuid($memberResourceUuid);
-                    $insertIntoAuthorizationResourcesStatement .= "($memberResourceUuidHex, '$currentResourceClass', '$memberResourceIdentifier', '".ResourceType::RESOURCE->value."'),";
+                foreach ($resourceIdentifierToUuidAndDynamicResourceGroups as $memberResourceIdentifier => $dynamicResourceGroupIdentifiers) {
                     foreach ($dynamicResourceGroupIdentifiers as $dynamicResourceGroupIdentifier) {
                         $dynamicResourceGroupUuidHex =
                             UuidUtils::toHexStringUuid($dynamicResourceGroupUuids[$currentResourceClass][$dynamicResourceGroupIdentifier]);
-                        $insertIntoMembersTableStatement .= "($dynamicResourceGroupUuidHex, $memberResourceUuidHex),";
+                        $insertIntoMembersTableStatement .= "($dynamicResourceGroupUuidHex, '$currentResourceClass', '$memberResourceIdentifier'),";
                     }
                 }
-                $insertIntoAuthorizationResourcesStatement = rtrim($insertIntoAuthorizationResourcesStatement, ',');
                 $insertIntoMembersTableStatement = rtrim($insertIntoMembersTableStatement, ',');
             }
         }
@@ -1868,26 +1870,14 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
 
         try {
             $createTemporaryTableStatement = '
-                CREATE TEMPORARY TABLE IF NOT EXISTS authorization_resources_from_dynamic_resource_groups (
-                    identifier BINARY(16) NOT NULL,
-                    resource_class VARCHAR(40) NOT NULL,
-                    resource_identifier VARCHAR(40) NOT NULL,
-                    resource_type SMALLINT NOT NULL,
-                    PRIMARY KEY(identifier)
-                )
-            ';
-            $connection->executeStatement($createTemporaryTableStatement);
-
-            $createTemporaryTableStatement = '
                 CREATE TEMPORARY TABLE IF NOT EXISTS dynamic_resource_group_members (
                     group_authorization_resource_identifier BINARY(16) NOT NULL,
-                    member_authorization_resource_identifier BINARY(16) NOT NULL,
-                    PRIMARY KEY(group_authorization_resource_identifier, member_authorization_resource_identifier)
+                    resource_class VARCHAR(40) NOT NULL,
+                    resource_identifier VARCHAR(40) NOT NULL,
+                    PRIMARY KEY(group_authorization_resource_identifier, resource_class, resource_identifier)
                 )
             ';
             $connection->executeStatement($createTemporaryTableStatement);
-
-            $connection->executeStatement($insertIntoAuthorizationResourcesStatement);
             $connection->executeStatement($insertIntoMembersTableStatement);
         } catch (\Throwable $throwable) {
             $this->logger->error('Failed to create temporary tables for dynamic resource group members: '.$throwable->getMessage(), [
@@ -1909,9 +1899,6 @@ class InternalResourceActionGrantService implements LoggerAwareInterface, ResetI
      */
     private function dropTemporaryTables(): void
     {
-        $this->entityManager->getConnection()->executeStatement('
-            DROP TABLE IF EXISTS authorization_resources_from_dynamic_resource_groups
-        ');
         $this->entityManager->getConnection()->executeStatement('
             DROP TABLE IF EXISTS dynamic_resource_group_members
         ');
